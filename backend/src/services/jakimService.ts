@@ -1,74 +1,83 @@
 // Using axios for real HTTP requests to JAKIM API
 import axios from 'axios';
 
-export interface JakimPrayerTimesResponse {
-  imsak?: string;
-  subuh?: string;
-  zohor?: string;
-  asar?: string;
-  maghrib?: string;
-  isyak?: string;
-  [key: string]: any;
-}
-
-export interface FormattedPrayerTimes {
+export interface DailyPrayerTimes {
+  day: number;
   imsak: string | null;
   fajr: string | null;
+  syuruk: string | null;
   dhuhr: string | null;
   asr: string | null;
   maghrib: string | null;
   isha: string | null;
+  fetched_at: string;
 }
 
-// JAKIM API endpoint (reverse‑engineered URL)
+// JAKIM API endpoint (reverse-engineered URL)
 const JAKIM_BASE_URL = 'https://www.e-solat.gov.my/webuser/landing/do/getJsonSchedule';
 
-// Mock prayer times for development
-const MOCK_PRAYER_TIMES: JakimPrayerTimesResponse = {
-  imsak: '05:45',
-  subuh: '06:00',
-  zohor: '13:15',
-  asar: '16:30',
-  maghrib: '19:30',
-  isyak: '20:45'
-};
-
 /**
- * Fetch prayer times from JAKIM for a specific zone
- * @param zone - JAKIM zone code (e.g., 'WP', 'SBH', 'KTN')
- * @returns Prayer times data
+ * Fetch prayer times from JAKIM for a specific zone and month
+ * @param zone - JAKIM zone code (e.g., 'WLY01', 'SGR01')
+ * @param year - Year (e.g., 2026)
+ * @param month - Month (1-12)
+ * @returns Array of daily prayer times for the month
  */
-export const fetchJakimPrayerTimes = async (zone: string): Promise<JakimPrayerTimesResponse> => {
+export const fetchJakimPrayerTimes = async (
+  zone: string,
+  year: number = new Date().getFullYear(),
+  month: number = new Date().getMonth() + 1
+): Promise<DailyPrayerTimes[]> => {
   try {
-    console.log(`📡 Attempting to fetch JAKIM data for zone: ${zone}`);
+    console.log(`📡 Fetching JAKIM data for zone: ${zone} (${year}-${month})`);
     
-    // Real API call to JAKIM. Errors are caught by the outer try/catch.
     const response = await axios.post(
       JAKIM_BASE_URL,
-      {
-        zone,
-        year: new Date().getFullYear(),
-        month: new Date().getMonth() + 1
-      },
+      { zone, year, month },
       { timeout: 8000 }
     );
 
-    // JAKIM returns a JSON object with a `status` field and a `hijri` payload.
-    if (response.data?.status === 'success' && response.data.hijri) {
-      return response.data.hijri as JakimPrayerTimesResponse;
+    // JAKIM returns { status, hijri: [array of daily times], ... }
+    if (response.data?.status === 'success' && Array.isArray(response.data.hijri)) {
+      const days = response.data.hijri;
+      return days.map((day: any) => ({
+        day: parseInt(day.tanggal, 10) || 1,
+        imsak: day.imsak || null,
+        fajr: day.subuh || null,
+        syuruk: day.syuruk || null,
+        dhuhr: day.zohor || null,
+        asr: day.asar || null,
+        maghrib: day.maghrib || null,
+        isha: day.isyak || null,
+        fetched_at: new Date().toISOString()
+      }));
     }
 
-    // Throw a clear error if the response is not successful.
     throw new Error(
       `JAKIM API error: ${response.data?.message || 'Unexpected response format'}`
     );
   } catch (error) {
-    const errorMessage = error instanceof Error 
-      ? error.message 
-      : String(error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
     console.error('JAKIM fetch error:', errorMessage);
     console.warn(`⚠️  Using mock prayer times for zone: ${zone}`);
-    return MOCK_PRAYER_TIMES;
+    
+    // Return mock data for all days in the month
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const mockDays: DailyPrayerTimes[] = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      mockDays.push({
+        day: d,
+        imsak: '05:45',
+        fajr: '06:00',
+        syuruk: '07:15',
+        dhuhr: '13:15',
+        asr: '16:30',
+        maghrib: '19:30',
+        isha: '20:45',
+        fetched_at: new Date().toISOString()
+      });
+    }
+    return mockDays;
   }
 };
 
@@ -108,7 +117,7 @@ export const getZoneFromCoordinates = (latitude: number, longitude: number): str
  * @param jakimData - Raw data from JAKIM
  * @returns Formatted prayer times
  */
-export const formatPrayerTimes = (jakimData: JakimPrayerTimesResponse): FormattedPrayerTimes => {
+export const formatPrayerTimes = (jakimData: any): { imsak: string | null; fajr: string | null; dhuhr: string | null; asr: string | null; maghrib: string | null; isha: string | null } => {
   return {
     imsak: jakimData.imsak || null,
     fajr: jakimData.subuh || null,

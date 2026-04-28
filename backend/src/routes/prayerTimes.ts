@@ -1,89 +1,139 @@
-import { Router, Request, Response } from 'express';
-import { getPrayerTimes, addPrayerTimes } from '../services/firebase.js';
-import { fetchJakimPrayerTimes, getZoneFromCoordinates } from '../services/jakimService.js';
+import express from 'express';
+import { getMonthData, getTodayData, seedZone } from '../services/calendarService.js';
 
-const router = Router();
-
-interface PrayerTimesQuery {
-  lat?: string;
-  lng?: string;
-  location?: string;
-}
-
-interface RefreshPrayerTimesBody {
-  location: string;
-  lat: number;
-  lng: number;
-}
+const router = express.Router();
 
 /**
- * GET /api/prayer-times?lat=3.1357&lng=101.6880&location=KL
- * Fetch prayer times for a location
+ * GET /api/prayer-times?zone=SGR01&year=2026&month=4
+ * Fetch full month prayer times for a zone
  */
-router.get('/', async (req: Request<{}, {}, {}, PrayerTimesQuery>, res: Response): Promise<void> => {
-  try {
-    console.log('🔍 Prayer times GET request:', req.query);
-    const { lat, lng, location } = req.query;
+router.get('/', async (req, res) => {
+  const { zone, year, month } = req.query;
 
-    if (!location) {
-      res.status(400).json({ error: 'Location parameter required' });
+  if (!zone) {
+    res.status(400).json({ error: 'zone parameter required' });
+    return;
+  }
+
+  try {
+    const yearNum = year ? parseInt(year as string, 10) : new Date().getFullYear();
+    const monthNum = month ? parseInt(month as string, 10) : new Date().getMonth() + 1;
+
+    // Try SQLite cache first
+    let data = getMonthData(zone as string, yearNum, monthNum);
+
+    if (!data) {
+      // Not in cache - fetch from JAKIM and seed
+      console.log(`📥 Cache miss for ${zone} (${yearNum}-${monthNum}), fetching from JAKIM...`);
+      await seedZone(zone as string, yearNum, monthNum);
+      data = getMonthData(zone as string, yearNum, monthNum);
+    }
+
+    if (!data) {
+      res.status(500).json({ error: 'Failed to fetch prayer times' });
       return;
     }
 
-    // Try to get from cache first
-    let prayerTimes = await getPrayerTimes(location);
+    res.json({
+      zone,
+      year: yearNum,
+      month: monthNum,
+      days: data
+    });
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
 
-    if (!prayerTimes) {
-      // If not in cache, fetch from JAKIM and cache it
-      const zone = getZoneFromCoordinates(parseFloat(lat || '0'), parseFloat(lng || '0'));
-      console.log(`🔍 Fetching JAKIM data for zone: ${zone}, location: ${location}`);
-      const jakimData = await fetchJakimPrayerTimes(zone);
-      prayerTimes = {
-        ...jakimData,
-        location,
-        fetchedAt: new Date().toISOString()
-      };
-      await addPrayerTimes(location, prayerTimes);
+/**
+ * GET /api/prayer-times/today?zone=SGR01
+ * Fetch today's prayer times for a zone
+ */
+router.get('/today', async (req, res) => {
+  const { zone } = req.query;
+
+  if (!zone) {
+    res.status(400).json({ error: 'zone parameter required' });
+    return;
+  }
+
+  try {
+    let data = getTodayData(zone as string);
+
+    if (!data) {
+      // Not in cache - fetch from JAKIM
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      
+      console.log(`📥 Cache miss for today (${zone}), fetching from JAKIM...`);
+      await seedZone(zone as string, year, month);
+      data = getTodayData(zone as string);
     }
 
-    res.json(prayerTimes);
+    if (!data) {
+      res.status(500).json({ error: 'Failed to fetch today\'s prayer times' });
+      return;
+    }
+
+    res.json(data);
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error('❌ Prayer times error:', errorMessage);
-    res.status(500).json({ error: errorMessage });
+    res.status(500).json({ error: (error as Error).message });
   }
 });
 
 /**
  * POST /api/prayer-times/refresh
- * Manually refresh prayer times from JAKIM
+ * Force refresh a zone's monthly data from JAKIM
  */
-router.post('/refresh', async (req: Request<{}, {}, RefreshPrayerTimesBody>, res: Response): Promise<void> => {
+router.post('/refresh', async (req, res) => {
+  const { zone, year, month } = req.body;
+
+  if (!zone) {
+    res.status(400).json({ error: 'zone required' });
+    return;
+  }
+
   try {
-    const { location, lat, lng } = req.body;
+    const yearNum = year || new Date().getFullYear();
+    const monthNum = month || new Date().getMonth() + 1;
 
-    if (!location) {
-      res.status(400).json({ error: 'Location required' });
-      return;
-    }
+    await seedZone(zone as string, yearNum, monthNum);
+    const data = getMonthData(zone as string, yearNum, monthNum);
 
-    const zone = getZoneFromCoordinates(parseFloat(String(lat)), parseFloat(String(lng)));
-    const jakimData = await fetchJakimPrayerTimes(zone);
-    
-    await addPrayerTimes(location, {
-      ...jakimData,
-      fetchedAt: new Date().toISOString()
-    });
-
-    res.json({ 
-      success: true, 
-      message: 'Prayer times updated',
-      data: jakimData 
+    res.json({
+      success: true,
+      message: 'Prayer times refreshed',
+      data
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ error: errorMessage });
+    res.status(500).json({ error: (error as Error).message });
   }
+});
+
+/**
+ * GET /api/prayer-times/zones
+ * List all available zones
+ */
+router.get('/zones', (_req, res) => {
+  res.json({
+    zones: [
+      'WLY01', 'WLY02',
+      'PRL01',
+      'KDH01', 'KDH02', 'KDH03', 'KDH04', 'KDH05', 'KDH06', 'KDH07',
+      'PNG01',
+      'PRK01', 'PRK02', 'PRK03', 'PRK04', 'PRK05', 'PRK06', 'PRK07',
+      'SGR01', 'SGR02', 'SGR03',
+      'PHG01', 'PHG02', 'PHG03', 'PHG04', 'PHG05', 'PHG06', 'PHG07',
+      'KTN01', 'KTN02',
+      'TRG01', 'TRG02', 'TRG03', 'TRG04',
+      'NGS01', 'NGS02', 'NGS03',
+      'MLK01',
+      'JHR01', 'JHR02', 'JHR03', 'JHR04', 'JHR05',
+      'SBH01', 'SBH02', 'SBH03', 'SBH04', 'SBH05', 'SBH06', 'SBH07',
+      'SWK01', 'SWK02', 'SWK03', 'SWK04', 'SWK05', 'SWK06', 'SWK07', 'SWK08', 'SWK09',
+    ]
+  });
 });
 
 export default router;
