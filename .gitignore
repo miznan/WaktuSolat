@@ -42,3 +42,8 @@ firebase-debug.log
 
 # Test coverage
 coverage/
+
+# SQLite database (runtime data — use data/.gitkeep to track empty dir)
+data/*.db
+data/*.db-shm
+data/*.db-wal

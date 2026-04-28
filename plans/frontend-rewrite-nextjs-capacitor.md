@@ -19,6 +19,7 @@
 | Location | `@capacitor/geolocation` | Reliable on Android; `navigator.geolocation` unreliable in WebView |
 | Android | Capacitor v6 | Wraps built Next.js as native Android app |
 | Icons | Lucide React | Tree-shakeable, replaces MaterialCommunityIcons |
+| Database | SQLite + better-sqlite3 | File-based, zero setup, offline-capable calendar backup |
 | Backend deploy | Docker + docker-compose | Backend containerized, accessible on LAN |
 | Frontend deploy | nginx in Docker (static) | Serve Next.js `out/` on same compose stack |
 
@@ -110,6 +111,9 @@ services:
     environment:
       - PORT=3000
       - ALLOWED_ORIGINS=http://localhost:3001,http://localhost,http://192.168.0.15,http://192.168.0.15:80,capacitor://localhost
+      - DB_PATH=/app/data/waktusolat.db
+    volumes:
+      - ./data:/app/data
     restart: unless-stopped
 
   frontend:
@@ -122,6 +126,8 @@ services:
       - backend
     restart: unless-stopped
 ```
+
+> **SQLite volume:** `./data/` on the host maps to `/app/data/` in the container. The `.db` file persists between container restarts. Add `data/` to `.gitignore` (but not `data/.gitkeep` — commit the empty dir placeholder).
 
 `frontend-web/Dockerfile` (added in Step 1, used here for reference):
 ```dockerfile
@@ -152,18 +158,49 @@ server {
 
 **Tasks:**
 - [ ] Create `backend/Dockerfile`
-- [ ] Create `docker-compose.yml` at repo root
-- [ ] Update `backend/.env.example` — document `ALLOWED_ORIGINS` format
+- [ ] Create `docker-compose.yml` at repo root (with `data/` volume)
+- [ ] Create `data/.gitkeep` — empty placeholder so dir is committed; add `data/*.db` to `.gitignore`
+- [ ] Update `backend/.env.example` — document `ALLOWED_ORIGINS` + `DB_PATH` (default `./data/waktusolat.db`)
+- [ ] Install backend deps: `better-sqlite3 node-cron` + `@types/better-sqlite3 @types/node-cron`
+- [ ] **Create `backend/src/services/db.ts`** — SQLite connection singleton:
+  ```typescript
+  import Database from 'better-sqlite3'
+  import path from 'path'
+
+  const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'waktusolat.db')
+  export const db = new Database(DB_PATH)
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS prayer_calendar (
+      zone    TEXT NOT NULL,
+      year    INTEGER NOT NULL,
+      month   INTEGER NOT NULL,
+      day     INTEGER NOT NULL,
+      imsak   TEXT,
+      fajr    TEXT,
+      syuruk  TEXT,
+      dhuhr   TEXT,
+      asr     TEXT,
+      maghrib TEXT,
+      isha    TEXT,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (zone, year, month, day)
+    );
+    CREATE INDEX IF NOT EXISTS idx_zone_ym ON prayer_calendar (zone, year, month);
+  `)
+  ```
 - [ ] **Refactor `jakimService.ts`** — change `fetchJakimPrayerTimes(zone)` to fetch full month array, not single day
 - [ ] **Create `backend/src/services/calendarService.ts`**:
-  - `ALL_ZONES` constant array (50 zones listed above)
-  - `seedAllZones(year, month)` — loop all zones, fetch from JAKIM, store in Firestore
-  - `getMonthData(zone, year, month)` — cache-first, JAKIM fallback
-  - `getTodayData(zone)` — slice today from month data
-  - `scheduleMonthlyRefresh()` — node-cron: `0 0 25 * *` (25th each month, seed next month)
+  - `ALL_ZONES` constant array (50 zones)
+  - `seedZone(zone, year, month)` — fetch month from JAKIM, upsert rows into SQLite
+  - `seedAllZones(year, month)` — loop all zones, call `seedZone`, log progress
+  - `getMonthData(zone, year, month)` — SELECT from SQLite; if no rows → call `seedZone` then re-SELECT
+  - `getTodayData(zone)` — `getMonthData` then filter by today's day number
+  - `getMostRecentCachedMonth(zone)` — SELECT MAX(year, month) rows as last-resort fallback
+  - `scheduleMonthlyRefresh()` — node-cron `0 0 25 * *`: seed all zones for next month
 - [ ] **Refactor `routes/prayerTimes.ts`** — new endpoints per revised API contract above
 - [ ] **Add `routes/location.ts`** — `POST /api/location/resolve-zone` returns `{ zone, state, location }`
-- [ ] On startup (`index.ts`): call `seedAllZones(currentYear, currentMonth)` if cache empty
+- [ ] On startup (`index.ts`): call `seedAllZones(currentYear, currentMonth)` if SQLite table empty (COUNT = 0)
 - [ ] `docker-compose up --build backend` → verify `http://192.168.0.15:3000/api/health`
 
 **Verify:**
@@ -418,32 +455,54 @@ POST /api/admin/seed-calendar     body: { year, month }
 
 ## Data Architecture (Backend)
 
-```
-Firestore (or in-memory mock):
+**Database:** SQLite file at `data/waktusolat.db` (host) / `/app/data/waktusolat.db` (Docker container).
 
-  prayer_times/
-    {zone}_{year}_{month}/          e.g. SGR01_2026_4
-      zone:    'SGR01'
-      year:    2026
-      month:   4
-      source:  'jakim'
-      fetchedAt: ISO timestamp
-      days: [
-        { date: '2026-04-01', imsak: '05:44', fajr: '05:54', syuruk: '07:03',
-          dhuhr: '13:14', asr: '16:30', maghrib: '19:20', isha: '20:31' },
-        ...  (28–31 entries)
-      ]
+```sql
+CREATE TABLE prayer_calendar (
+  zone      TEXT NOT NULL,       -- e.g. 'SGR01'
+  year      INTEGER NOT NULL,    -- e.g. 2026
+  month     INTEGER NOT NULL,    -- 1–12
+  day       INTEGER NOT NULL,    -- 1–31
+  imsak     TEXT,                -- 'HH:MM'
+  fajr      TEXT,
+  syuruk    TEXT,
+  dhuhr     TEXT,
+  asr       TEXT,
+  maghrib   TEXT,
+  isha      TEXT,
+  fetched_at TEXT NOT NULL,      -- ISO 8601 timestamp
+  PRIMARY KEY (zone, year, month, day)
+);
+```
+
+Query examples:
+```sql
+-- Get full month
+SELECT * FROM prayer_calendar WHERE zone='SGR01' AND year=2026 AND month=4 ORDER BY day;
+
+-- Get today
+SELECT * FROM prayer_calendar WHERE zone='SGR01' AND year=2026 AND month=4 AND day=28;
+
+-- Check if month seeded
+SELECT COUNT(*) FROM prayer_calendar WHERE zone='SGR01' AND year=2026 AND month=4;
 ```
 
 **All 50+ Malaysian JAKIM zones pre-seeded on startup for current + next month.**
 
 ## New Backend Services
 
+### `db.ts`
+- SQLite connection singleton via `better-sqlite3`
+- Creates `prayer_calendar` table + index on first run (idempotent)
+- Reads `DB_PATH` env var (default `./data/waktusolat.db`)
+
 ### `calendarService.ts`
-- `seedAllZones(year, month)` — fetch all zones from JAKIM, store in Firestore
-- `getMonthData(zone, year, month)` — return from cache, fallback to JAKIM live fetch
-- `getTodayData(zone)` — slice today's entry from month data
-- `scheduleMonthlyRefresh()` — node-cron job: 1st of each month, seed next month
+- `seedZone(zone, year, month)` — fetch month from JAKIM, INSERT OR REPLACE rows into SQLite
+- `seedAllZones(year, month)` — loop all 50 zones, call `seedZone`, log progress per zone
+- `getMonthData(zone, year, month)` — SELECT from SQLite; if 0 rows → seed on-demand → re-SELECT
+- `getTodayData(zone)` — `getMonthData` + filter `day = today`
+- `getMostRecentCachedMonth(zone)` — last-resort fallback when JAKIM down AND month not in SQLite
+- `scheduleMonthlyRefresh()` — node-cron `0 0 25 * *`: auto-seed all zones for next month
 
 ### All JAKIM zones (50 zones to pre-fetch)
 ```
@@ -465,9 +524,9 @@ SWK01 SWK02 SWK03 SWK04 SWK05 SWK06 SWK07 SWK08 SWK09
 
 ### Fallback priority
 ```
-1. Firestore cache (zone_year_month doc) → fastest
-2. Live JAKIM API fetch → if cache missing/stale
-3. Most recent cached month → last resort if JAKIM completely down
+1. SQLite cache (zone + year + month rows) → fastest, offline-capable
+2. Live JAKIM API fetch → if SQLite has 0 rows for that zone/month
+3. getMostRecentCachedMonth(zone) → last resort if JAKIM completely down
 ```
 
 ---
@@ -480,6 +539,7 @@ SWK01 SWK02 SWK03 SWK04 SWK05 SWK06 SWK07 SWK08 SWK09
 
 ## Done Criteria
 
+- [ ] `data/waktusolat.db` created on first `docker-compose up` (volume persists)
 - [ ] `docker-compose up` starts backend + frontend, both healthy
 - [ ] `http://192.168.0.15:3000/api/health` reachable from phone on LAN
 - [ ] `http://192.168.0.15:80` shows prayer times in phone browser
