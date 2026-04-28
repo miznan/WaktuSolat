@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>WaktuSolat — Design Sample</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #080808;
+    --bg2:       #111111;
+    --bg3:       #1a1a1a;
+    --border:    #222222;
+    --text:      #e8e8e8;
+    --muted:     #555555;
+    --faint:     #2a2a2a;
+    --gold:      #d4a853;
+    --gold-dim:  #8a6a2a;
+    --green:     #4ade80;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Inter', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout shell ───────────────────────────────── */
+  .shell {
+    max-width: 390px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* ── Geometric background ornament ─────────────── */
+  .ornament {
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 280px;
+    height: 280px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.04;
+  }
+  .ornament svg { width: 100%; height: 100%; }
+
+  /* ── Header ─────────────────────────────────────── */
+  .header {
+    position: relative;
+    z-index: 1;
+    padding: 52px 20px 16px;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .location-name {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .location-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .location-sub span { color: var(--gold); }
+  .live-time {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+    font-weight: 300;
+  }
+  .live-time .clock {
+    font-size: 18px;
+    color: var(--text);
+    font-weight: 500;
+    display: block;
+    letter-spacing: 1px;
+  }
+
+  /* ── Day tabs ────────────────────────────────────── */
+  .day-tabs {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    padding: 12px 20px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab {
+    flex-shrink: 0;
+    padding: 5px 14px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: transparent;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+  .day-tab.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(212,168,83,0.06);
+  }
+  .day-tab:hover:not(.active) { border-color: #333; color: #888; }
+
+  /* ── Date strip ──────────────────────────────────── */
+  .date-strip {
+    position: relative;
+    z-index: 1;
+    margin: 12px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .date-greg { font-size: 12px; color: var(--muted); }
+  .date-greg strong { color: var(--text); font-weight: 500; }
+  .date-hijri { font-size: 11px; color: var(--muted); text-align: right; }
+
+  /* ── Next prayer hero ───────────────────────────── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    margin: 16px 20px 0;
+    padding: 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .hero-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .hero-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .hero-prayer {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .hero-prayer-arabic {
+    font-size: 13px;
+    color: var(--gold-dim);
+    margin-top: 4px;
+  }
+  .hero-time-block { text-align: right; }
+  .hero-time {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .hero-countdown {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .hero-countdown span { color: var(--green); font-weight: 500; }
+  .hero-bar {
+    margin-top: 16px;
+    height: 2px;
+    background: var(--faint);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .hero-bar-fill {
+    height: 100%;
+    width: 62%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 1px;
+    transition: width 1s linear;
+  }
+
+  /* ── Prayer list ─────────────────────────────────── */
+  .prayer-list {
+    position: relative;
+    z-index: 1;
+    margin: 16px 20px 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .prayer-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    transition: background 0.15s;
+  }
+  .prayer-row:last-child { border-bottom: none; }
+  .prayer-row.active { background: rgba(212,168,83,0.05); }
+  .prayer-row.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--gold);
+  }
+  .prayer-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    margin-right: 14px;
+    flex-shrink: 0;
+  }
+  .prayer-row.active .prayer-dot { background: var(--gold); }
+  .prayer-row.past .prayer-dot {
+    background: transparent;
+    border: 1px solid var(--muted);
+  }
+  .prayer-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .prayer-row.past .prayer-name { color: var(--muted); }
+  .prayer-name-arabic {
+    font-size: 10px;
+    color: var(--muted);
+    display: block;
+    margin-top: 1px;
+    font-weight: 300;
+  }
+  .prayer-time {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+  .prayer-row.active .prayer-time { color: var(--gold); }
+  .prayer-row.past .prayer-time { color: var(--muted); }
+  .prayer-badge {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--gold);
+    background: rgba(212,168,83,0.1);
+    border: 1px solid var(--gold-dim);
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  /* ── Bottom nav ──────────────────────────────────── */
+  .bottom-nav {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    display: flex;
+    border-top: 1px solid var(--border);
+    background: rgba(8,8,8,0.96);
+    backdrop-filter: blur(12px);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0 10px;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: color 0.15s;
+  }
+  .nav-item.active { color: var(--gold); }
+  .nav-item svg { width: 18px; height: 18px; }
+
+  .spacer { height: 16px; }
+
+  /* subtle scanline */
+  .shell::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 390px;
+    height: 100vh;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent, transparent 2px,
+      rgba(255,255,255,0.007) 2px, rgba(255,255,255,0.007) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Geometric ornament -->
+  <div class="ornament">
+    <svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="140" cy="140" r="130" stroke="white" stroke-width="1"/>
+      <circle cx="140" cy="140" r="100" stroke="white" stroke-width="0.5"/>
+      <circle cx="140" cy="140" r="70"  stroke="white" stroke-width="0.5"/>
+      <polygon points="140,20 155,95 220,60 175,115 250,130 175,145 220,200 155,155 140,230 125,155 60,200 105,145 30,130 105,115 60,60 125,95"
+               stroke="white" stroke-width="0.8" fill="none"/>
+      <polygon points="140,60 150,110 190,85 165,120 210,130 165,140 190,175 150,150 140,200 130,150 90,175 115,140 70,130 115,120 90,85 130,110"
+               stroke="white" stroke-width="0.4" fill="none"/>
+      <line x1="140" y1="10"  x2="140" y2="270" stroke="white" stroke-width="0.3"/>
+      <line x1="10"  y1="140" x2="270" y2="140" stroke="white" stroke-width="0.3"/>
+      <line x1="47"  y1="47"  x2="233" y2="233" stroke="white" stroke-width="0.3"/>
+      <line x1="233" y1="47"  x2="47"  y2="233" stroke="white" stroke-width="0.3"/>
+    </svg>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="location-name">Sepang</div>
+        <div class="location-sub">Selangor &nbsp;·&nbsp; <span>SGR01</span> &nbsp;·&nbsp; JAKIM</div>
+      </div>
+      <div class="live-time">
+        <span class="clock" id="clock">--:--</span>
+        Tue, 28 Apr
+      </div>
+    </div>
+  </div>
+
+  <!-- Day tabs -->
+  <div class="day-tabs">
+    <div class="day-tab">Yesterday</div>
+    <div class="day-tab active">Today</div>
+    <div class="day-tab">Tomorrow</div>
+    <div class="day-tab">Wed 30</div>
+    <div class="day-tab">Thu 1</div>
+  </div>
+
+  <!-- Date strip -->
+  <div class="date-strip">
+    <div class="date-greg"><strong>Tue, 28 April 2026</strong></div>
+    <div class="date-hijri">29 Syawwal 1447H</div>
+  </div>
+
+  <!-- Next prayer hero -->
+  <div class="hero">
+    <div class="hero-label">Next Prayer</div>
+    <div class="hero-body">
+      <div>
+        <div class="hero-prayer">Dhuhr</div>
+        <div class="hero-prayer-arabic">Zohor · الظهر</div>
+      </div>
+      <div class="hero-time-block">
+        <div class="hero-time">1:14 PM</div>
+        <div class="hero-countdown">in <span id="countdown">--</span></div>
+      </div>
+    </div>
+    <div class="hero-bar">
+      <div class="hero-bar-fill" id="progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Prayer list -->
+  <div class="prayer-list">
+    <div class="prayer-row past">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Imsak<span class="prayer-name-arabic">إمساك</span></div>
+      <div class="prayer-time">5:44 AM</div>
+    </div>
+    <div class="prayer-row past">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Fajr<span class="prayer-name-arabic">الفجر · Subuh</span></div>
+      <div class="prayer-time">5:54 AM</div>
+    </div>
+    <div class="prayer-row past">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Syuruk<span class="prayer-name-arabic">الشروق</span></div>
+      <div class="prayer-time">7:03 AM</div>
+    </div>
+    <div class="prayer-row active">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Dhuhr<span class="prayer-name-arabic">الظهر · Zohor</span></div>
+      <div class="prayer-time">1:14 PM</div>
+      <div class="prayer-badge">Next</div>
+    </div>
+    <div class="prayer-row">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Asr<span class="prayer-name-arabic">العصر · Asar</span></div>
+      <div class="prayer-time">4:30 PM</div>
+    </div>
+    <div class="prayer-row">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Maghrib<span class="prayer-name-arabic">المغرب</span></div>
+      <div class="prayer-time">7:20 PM</div>
+    </div>
+    <div class="prayer-row">
+      <div class="prayer-dot"></div>
+      <div class="prayer-name">Isha<span class="prayer-name-arabic">العشاء · Isyak</span></div>
+      <div class="prayer-time">8:31 PM</div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <div class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="3"/>
+        <line x1="12" y1="3" x2="12" y2="5"/>
+        <line x1="12" y1="19" x2="12" y2="21"/>
+        <line x1="3" y1="12" x2="5" y2="12"/>
+        <line x1="19" y1="12" x2="21" y2="12"/>
+      </svg>
+      Prayer
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/>
+        <polygon points="12,5 14,10 19,10 15,13 17,18 12,15 7,18 9,13 5,10 10,10"/>
+      </svg>
+      Qibla
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      Calendar
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+      </svg>
+      Settings
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('clock').textContent = h + ':' + m;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function updateCountdown() {
+    const now = new Date();
+    const target = new Date();
+    target.setHours(13, 14, 0, 0);
+    let diff = target - now;
+    if (diff < 0) diff += 86400000;
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('countdown').textContent =
+      h > 0 ? h+'h '+m+'m' : m > 0 ? m+'m '+s+'s' : s+'s';
+
+    const fajr  = new Date(); fajr.setHours(5,54,0,0);
+    const dhuhr = new Date(); dhuhr.setHours(13,14,0,0);
+    const pct = Math.min(100, Math.max(0, (now - fajr) / (dhuhr - fajr) * 100));
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+  setInterval(updateCountdown, 1000);
+  updateCountdown();
+
+  document.querySelectorAll('.day-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

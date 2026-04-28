@@ -1,0 +1,44 @@
+node_modules/
+
+# Environment — never commit secrets
+.env
+.env.local
+.env.production
+.env.*.local
+firebase-key.json
+
+# Build outputs
+dist/
+out/
+build/
+.next/
+
+# Capacitor / Android
+android/
+ios/
+.gradle/
+
+# Expo (old frontend)
+.expo/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/settings.json
+*.swp
+
+# Firebase
+.firebase/
+firestore-debug.log
+firebase-debug.log
+
+# Test coverage
+coverage/
