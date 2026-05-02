@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import prayerTimesRouter from './routes/prayerTimes.js';
 import locationRouter from './routes/location.js';
 import { initializeFirebase } from './services/firebase.js';
+import { db } from './services/db.js';
+import { scheduleMonthlyRefresh } from './services/calendarService.js';
 
 dotenv.config();
 
@@ -25,6 +27,9 @@ app.use((req, _res, next) => {
 
 // Initialize Firebase
 initializeFirebase();
+
+void db;
+scheduleMonthlyRefresh();
 
 // Routes
 console.log('📍 Mounting routes...');

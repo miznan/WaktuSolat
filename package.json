@@ -1,0 +1,23 @@
+{
+  "name": "waktusolat",
+  "version": "1.0.0",
+  "description": "Android prayer times app with accurate JAKIM data and location detection",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=backend",
+    "dev:all": "concurrently \"npm run dev --workspace=backend\" \"npm run start --workspace=frontend\"",
+    "backend:dev": "npm run dev --workspace=backend",
+    "frontend:start": "npm run start --workspace=frontend",
+    "build:android": "npm run build:android --workspace=frontend",
+    "build:backend": "npm run build --workspace=backend",
+    "start:backend": "npm run start --workspace=backend",
+    "test": "npm test --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

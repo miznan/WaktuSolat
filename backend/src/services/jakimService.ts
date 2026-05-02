@@ -118,3 +118,49 @@ export const formatPrayerTimes = (jakimData: JakimPrayerTimesResponse): Formatte
     isha: jakimData.isyak || null
   };
 };
+
+export interface DailyPrayerEntry {
+  day: number;
+  imsak: string | null;
+  fajr: string | null;
+  syuruk: string | null;
+  dhuhr: string | null;
+  asr: string | null;
+  maghrib: string | null;
+  isha: string | null;
+  fetched_at: string;
+}
+
+export const fetchJakimMonthlyCalendar = async (
+  zone: string,
+  year: number,
+  month: number
+): Promise<DailyPrayerEntry[]> => {
+  try {
+    const response = await axios.post(
+      JAKIM_BASE_URL,
+      { zone, year, month },
+      { timeout: 15000 }
+    );
+
+    if (response.data?.status === 'success' && Array.isArray(response.data.prayerTime)) {
+      const fetched_at = new Date().toISOString();
+      return response.data.prayerTime.map((entry: any, idx: number) => ({
+        day: parseInt(entry.time ?? entry.date ?? String(idx + 1), 10),
+        imsak: entry.imsak ?? null,
+        fajr: entry.subuh ?? null,
+        syuruk: entry.syuruk ?? null,
+        dhuhr: entry.zohor ?? null,
+        asr: entry.asar ?? null,
+        maghrib: entry.maghrib ?? null,
+        isha: entry.isyak ?? null,
+        fetched_at,
+      }));
+    }
+    throw new Error(`JAKIM calendar error: ${response.data?.message ?? 'Unexpected response'}`);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error('JAKIM monthly fetch error:', msg);
+    throw error;
+  }
+};

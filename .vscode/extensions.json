@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "expo.expo",
+    "vscode-icons-team.vscode-icons",
+    "ms-python.python",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "firebase.firebase",
+    "rangav.vscode-thunder-client"
+  ]
+}

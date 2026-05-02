@@ -47,3 +47,16 @@ coverage/
 data/*.db
 data/*.db-shm
 data/*.db-wal
+
+# Claude Code — local user settings (machine-specific)
+.claude/settings.local.json
+
+# ECC agent harness skills (plugin-managed, not project code)
+.github/skills/
+
+# Expo legacy artifacts (root-level, replaced by frontend-web/)
+app.json
+tsconfig.json
+
+# Backup files
+CLAUDE.original.md
