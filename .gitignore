@@ -45,6 +45,7 @@ coverage/
 
 # SQLite database (runtime data — use data/.gitkeep to track empty dir)
 data/*.db
+data/*.db-journal
 data/*.db-shm
 data/*.db-wal
 

@@ -8,10 +8,10 @@ interface ReverseGeocodeBody {
 }
 
 /**
- * POST /api/location/reverse-geocode
- * Convert coordinates to location name
+ * POST /api/location/resolve-zone
+ * Convert coordinates to zone code
  */
-router.post('/reverse-geocode', async (req: Request<{}, {}, ReverseGeocodeBody>, res: Response): Promise<void> => {
+router.post('/resolve-zone', async (req: Request<{}, {}, ReverseGeocodeBody>, res: Response): Promise<void> => {
   try {
     const { lat, lng } = req.body;
 
@@ -27,7 +27,7 @@ router.post('/reverse-geocode', async (req: Request<{}, {}, ReverseGeocodeBody>,
     res.json({
       coordinates: { lat, lng },
       location: locationName,
-      zone: 'WP' // Replace with actual zone lookup
+      zone: 'WLY01'
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);

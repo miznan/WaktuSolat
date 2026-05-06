@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { db } from '../services/db.js';
 import { getPrayerTimes, addPrayerTimes } from '../services/firebase.js';
 import { fetchJakimPrayerTimes, getZoneFromCoordinates } from '../services/jakimService.js';
 
@@ -8,6 +9,7 @@ interface PrayerTimesQuery {
   lat?: string;
   lng?: string;
   location?: string;
+  zone?: string;
 }
 
 interface RefreshPrayerTimesBody {
@@ -15,6 +17,51 @@ interface RefreshPrayerTimesBody {
   lat: number;
   lng: number;
 }
+
+/**
+ * GET /api/prayer-times/today?zone=SGR01
+ * Fetch today's prayer times for a zone
+ */
+router.get('/today', async (req: Request<{}, {}, {}, PrayerTimesQuery>, res: Response): Promise<void> => {
+  try {
+    const { zone } = req.query;
+
+    if (!zone) {
+      res.status(400).json({ error: 'Zone parameter required' });
+      return;
+    }
+
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1;
+    const day = today.getDate();
+
+    const stmt = db.prepare('SELECT * FROM prayer_calendar WHERE zone = ? AND year = ? AND month = ? AND day = ?');
+    const row = stmt.get(zone, year, month, day) as any;
+
+    if (!row) {
+      res.status(404).json({ error: 'Prayer times not found for today' });
+      return;
+    }
+
+    res.json({
+      zone,
+      date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      imsak: row.imsak,
+      fajr: row.fajr,
+      sunrise: row.syuruk,
+      dhuhr: row.dhuhr,
+      asr: row.asr,
+      sunset: row.sunset,
+      maghrib: row.maghrib,
+      isha: row.isha
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error('❌ Prayer times /today error:', errorMessage);
+    res.status(500).json({ error: errorMessage });
+  }
+});
 
 /**
  * GET /api/prayer-times?lat=3.1357&lng=101.6880&location=KL

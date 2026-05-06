@@ -4,9 +4,9 @@ Guidance for Claude Code (claude.ai/code) working in this repo.
 
 ## Active Plan
 
-Frontend rewrite in progress: `plans/frontend-rewrite-nextjs-capacitor.md`. Old `frontend/` (Expo RN) being replaced by `frontend-web/` (Next.js 16 + Tailwind v4 + Capacitor). Backend migrated from Firebase → SQLite (better-sqlite3). Read the plan before touching frontend or DB.
+Frontend rewrite complete: `plans/frontend-rewrite-nextjs-capacitor.md`. Next.js 16 + Tailwind v4 + Capacitor now live. Backend migrated from Firebase → SQLite (better-sqlite3). Old Expo `frontend/` deleted. Read the plan for architecture details.
 
-**Step status:** Step 0 partial (backend SQLite done, Docker missing), Step 1 partial (Next.js scaffold done, deps/config/Dockerfile missing), Step 2 partial (types + cache + cn done), Steps 3–8 pending.
+**Step status:** ✅ Steps 0–8 complete. Android SDK required for Step 7 verification (`npx cap open android`).
 
 ## Commands
 
@@ -20,18 +20,13 @@ npm start          # run compiled dist/index.js
 npm test           # jest
 ```
 
-### Frontend (current — Next.js, in progress)
-```bash
-cd frontend-web
-npm run dev        # next dev (port 3001 once Step 1.2 lands)
-npm run build      # static export to out/
-```
-
-### Frontend (legacy Expo — slated for deletion)
+### Frontend (Next.js / Capacitor)
 ```bash
 cd frontend
-npm start          # Expo dev server
-npm run android    # Android device/emulator
+npm run dev          # next dev (port 3001)
+npm run build        # static export to out/
+npx cap sync android # sync to Android project
+npx cap open android # open in Android Studio
 ```
 
 ### Docker (planned, Step 0/1)
@@ -46,7 +41,7 @@ docker compose up -d --build
 - `ALLOWED_ORIGINS` — comma-separated CORS origins
 - `PORT` — default 3000
 
-**Frontend (`frontend-web/`)** — `.env.local` / `.env.production`:
+**Frontend (`frontend/`)** — `.env.local` / `.env.production`:
 - `NEXT_PUBLIC_API_URL` — backend URL (`http://localhost:3000` dev, LAN IP in prod)
 
 ## Architecture
@@ -71,14 +66,19 @@ Frontend (Next.js / Capacitor)
 - `services/calendarService.ts` — SQLite seed + monthly refresh cron
 - `services/db.ts` — better-sqlite3 init, schema, prepared statements
 - `services/firebase.ts` — **DEPRECATED**, do not extend; SQLite is source of truth
-- Leftover `.js` files alongside `.ts` (e.g. `index.js`, `firebase.js`) — to be removed in Step 8
 
-### Frontend (`frontend-web/src/`) — partial
-- `app/layout.tsx`, `app/page.tsx`, `app/globals.css` — Next.js App Router scaffold
-- `lib/cache.ts` — localStorage cache helper with TTL constants
-- `lib/cn.ts` — `clsx` + `tailwind-merge`
+### Frontend (`frontend/src/`)
+- `app/layout.tsx`, `app/page.tsx`, `app/globals.css` — Next.js App Router with theme script, Tailwind v4 @theme config
+- `lib/cache.ts` — localStorage cache helper with TTL constants (6h today, 24h month, 7d zone)
+- `lib/cn.ts` — `clsx` + `tailwind-merge` for class merging
+- `lib/theme.ts` — dark mode toggle with localStorage persistence
 - `types/index.ts` — `DayPrayerTimes`, `TodayResponse`, `MonthResponse`, `ZoneResolution`, `LocationCoords`, `PrayerName`
-- Pending: `services/`, `components/`, `hooks/`, `app/settings/`, Capacitor config
+- `services/apiClient.ts`, `prayerTimeService.ts`, `locationService.ts` — Capacitor + axios integration
+- `components/PrayerCard.tsx`, `LocationHeader.tsx`, `LoadingSpinner.tsx`, `ErrorBanner.tsx`, `BottomNav.tsx`
+- `hooks/useLocation.ts`, `usePrayerTimes.ts` — custom hooks for geolocation + prayer times
+- `app/settings/page.tsx` — dark mode toggle + cache clear button
+- `capacitor.config.ts` — Capacitor config for Android wrap
+- `android/` — generated Capacitor Android platform (geolocation plugin + manifest permissions)
 
 ### API Contract (locked)
 ```

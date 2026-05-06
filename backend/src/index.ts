@@ -3,9 +3,10 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import prayerTimesRouter from './routes/prayerTimes.js';
 import locationRouter from './routes/location.js';
+import adminRouter from './routes/admin.js';
 import { initializeFirebase } from './services/firebase.js';
 import { db } from './services/db.js';
-import { scheduleMonthlyRefresh } from './services/calendarService.js';
+import { seedAllZonesIfEmpty, scheduleMonthlyRefresh } from './services/calendarService.js';
 
 dotenv.config();
 
@@ -29,12 +30,16 @@ app.use((req, _res, next) => {
 initializeFirebase();
 
 void db;
-scheduleMonthlyRefresh();
+(async () => {
+  await seedAllZonesIfEmpty();
+  scheduleMonthlyRefresh();
+})().catch(err => console.error('Startup failed:', err));
 
 // Routes
 console.log('📍 Mounting routes...');
 app.use('/api/prayer-times', prayerTimesRouter);
 app.use('/api/location', locationRouter);
+app.use('/api/admin', adminRouter);
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response): void => {

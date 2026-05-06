@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-prayer-imsak: #6B5B95;
+  --color-prayer-fajr: #FF6B6B;
+  --color-prayer-syuruk: #F4A261;
+  --color-prayer-dhuhr: #FFD93D;
+  --color-prayer-asr: #6BCB77;
+  --color-prayer-maghrib: #FF9F1C;
+  --color-prayer-isha: #264653;
+
+  --color-prayer-imsak-dark: #C8B6FF;
+  --color-prayer-fajr-dark: #FF9797;
+  --color-prayer-syuruk-dark: #FFB87A;
+  --color-prayer-dhuhr-dark: #FFDD57;
+  --color-prayer-asr-dark: #81C995;
+  --color-prayer-maghrib-dark: #FFB84D;
+  --color-prayer-isha-dark: #90E0EF;
+
+  --animate-slide-in: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+html, body { height: 100%; }
+body { @apply bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50; }

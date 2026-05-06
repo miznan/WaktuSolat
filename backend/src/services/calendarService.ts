@@ -188,6 +188,14 @@ export const getMostRecentCachedMonth = (zone: string): MonthDayEntry[] | null =
   return getMonthData(zone, row.year, row.month);
 };
 
+export async function seedAllZonesIfEmpty(): Promise<void> {
+  const row = db.prepare('SELECT COUNT(*) as n FROM prayer_calendar').get() as { n: number };
+  if (row.n === 0) {
+    const now = new Date();
+    await seedAllZones(now.getFullYear(), now.getMonth() + 1);
+  }
+}
+
 export const scheduleMonthlyRefresh = (): void => {
   cron.schedule('0 0 25 * *', async () => {
     const now = new Date();

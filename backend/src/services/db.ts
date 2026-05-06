@@ -7,7 +7,7 @@ const __dirname = path.dirname(__filename);
 
 const DB_PATH = process.env.DB_PATH ?? path.join(__dirname, '..', '..', 'data', 'waktusolat.db');
 
-export const db = new Database(DB_PATH);
+export const db: Database.Database = new Database(DB_PATH);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS prayer_calendar (
