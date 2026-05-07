@@ -1,36 +1,44 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { getCurrentLocation, resolveZone } from '../services/locationService';
-import type { ZoneResolution } from '../types/index';
+import { useState } from 'react';
+import { getCurrentLocation, resolveZone } from '../services/locationService.js';
+import type { ZoneResolution } from '../types/index.js';
+
+const DEFAULT_ZONE: ZoneResolution = {
+  zone: 'WLY01',
+  state: 'Wilayah Persekutuan',
+  location: 'Kuala Lumpur (default)',
+};
 
 interface State {
-  zone: ZoneResolution | null;
+  zone: ZoneResolution;
   loading: boolean;
   error: string | null;
+  isDefault: boolean;
 }
 
-export function useLocation(): State & { reload: () => void } {
-  const [state, setState] = useState<State>({ zone: null, loading: true, error: null });
-  const [tick, setTick] = useState(0);
+export function useLocation() {
+  const [state, setState] = useState<State>({
+    zone: DEFAULT_ZONE,
+    loading: false,
+    error: null,
+    isDefault: true,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
+  async function detectLocation(): Promise<void> {
     setState(s => ({ ...s, loading: true, error: null }));
-    (async () => {
-      try {
-        const coords = await getCurrentLocation();
-        const zone = await resolveZone(coords);
-        if (!cancelled) setState({ zone, loading: false, error: null });
-      } catch (e) {
-        const msg = (e as Error).message ?? '';
-        if (!cancelled) {
-          // Fall back to default zone on any error (permission denied, network, etc.)
-          setState({ zone: { zone: 'WLY01', state: 'Wilayah Persekutuan', location: 'Kuala Lumpur (default)' }, loading: false, error: null });
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [tick]);
+    try {
+      const coords = await getCurrentLocation();
+      const zone = await resolveZone(coords);
+      setState({ zone, loading: false, error: null, isDefault: false });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Location detection failed';
+      setState(s => ({ ...s, loading: false, error: msg }));
+    }
+  }
 
-  return { ...state, reload: () => setTick(t => t + 1) };
+  function resetToDefault(): void {
+    setState({ zone: DEFAULT_ZONE, loading: false, error: null, isDefault: true });
+  }
+
+  return { ...state, detectLocation, resetToDefault };
 }

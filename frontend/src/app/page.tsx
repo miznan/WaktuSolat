@@ -1,43 +1,50 @@
 'use client';
-import { LocationHeader } from '../components/LocationHeader';
-import { PrayerCard } from '../components/PrayerCard';
-import { LoadingSpinner } from '../components/LoadingSpinner';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { useLocation } from '../hooks/useLocation';
-import { usePrayerTimes } from '../hooks/usePrayerTimes';
-import type { PrayerName } from '../types/index';
-
-const ORDER: PrayerName[] = ['imsak', 'fajr', 'syuruk', 'dhuhr', 'asr', 'maghrib', 'isha'];
+import { useEffect, useState } from 'react';
+import { LocationHeader } from '../components/LocationHeader.js';
+import { DayTabs } from '../components/DayTabs.js';
+import { DateStrip } from '../components/DateStrip.js';
+import { NextPrayerHero } from '../components/NextPrayerHero.js';
+import { PrayerList } from '../components/PrayerList.js';
+import { ErrorBanner } from '../components/ErrorBanner.js';
+import { useLocation } from '../hooks/useLocation.js';
+import { usePrayerTimes } from '../hooks/usePrayerTimes.js';
 
 export default function HomePage() {
   const loc = useLocation();
-  const pt = usePrayerTimes(loc.zone?.zone ?? null);
+  const pt = usePrayerTimes(loc.zone.zone);
+  const [now, setNow] = useState(() => new Date());
+  const [dayOffset, setDayOffset] = useState(0);
 
-  if (loc.error && !loc.zone) return <ErrorBanner message={loc.error} onRetry={loc.reload} />;
-  if (!loc.zone) return <ErrorBanner message="Zone not resolved" onRetry={loc.reload} />;
-
-  const isDefault = loc.zone.location.includes('(default)');
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
-    <div className="space-y-4">
+    <>
       <LocationHeader
         location={loc.zone.location}
         state={loc.zone.state}
         zone={loc.zone.zone}
-        date={new Date()}
-        onDetectLocation={loc.reload}
+        date={now}
+        onDetectLocation={loc.detectLocation}
         detecting={loc.loading}
-        isDefault={isDefault}
+        isDefault={loc.isDefault}
       />
-      {pt.loading && <LoadingSpinner />}
-      {pt.error && <ErrorBanner message={pt.error} onRetry={pt.refresh} />}
-      {pt.times && (
-        <div className="space-y-2">
-          {ORDER.map((name, i) => (
-            <PrayerCard key={name} name={name} time={pt.times![name]} index={i} />
-          ))}
+      <DayTabs selected={dayOffset} onChange={setDayOffset} />
+      <DateStrip date={now} />
+      {pt.times && <NextPrayerHero times={pt.times} now={now} />}
+      <PrayerList times={pt.times} now={now} />
+      {loc.error && (
+        <div className="mx-5 mt-4">
+          <ErrorBanner message={loc.error} onRetry={loc.detectLocation} />
         </div>
       )}
-    </div>
+      {pt.error && (
+        <div className="mx-5 mt-4">
+          <ErrorBanner message={pt.error} onRetry={pt.refresh} />
+        </div>
+      )}
+    </>
   );
 }
