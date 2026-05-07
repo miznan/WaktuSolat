@@ -6,7 +6,7 @@ services:
       - "3000:3000"
     environment:
       - PORT=3000
-      - ALLOWED_ORIGINS=http://localhost:3001,http://localhost,http://192.168.0.15,http://192.168.0.15:80,capacitor://localhost
+      - ALLOWED_ORIGINS=http://localhost:3001,http://localhost,http://192.168.0.19,http://192.168.0.19:80,capacitor://localhost
       - DB_PATH=/app/data/waktusolat.db
     volumes:
       - ./data:/app/data

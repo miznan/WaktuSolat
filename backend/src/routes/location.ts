@@ -25,9 +25,9 @@ router.post('/resolve-zone', async (req: Request<{}, {}, ReverseGeocodeBody>, re
     const locationName = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 
     res.json({
-      coordinates: { lat, lng },
+      zone: 'WLY01',
+      state: 'Wilayah Persekutuan',
       location: locationName,
-      zone: 'WLY01'
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);

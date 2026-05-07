@@ -4,9 +4,9 @@ Guidance for Claude Code (claude.ai/code) working in this repo.
 
 ## Active Plan
 
-Frontend rewrite complete: `plans/frontend-rewrite-nextjs-capacitor.md`. Next.js 16 + Tailwind v4 + Capacitor now live. Backend migrated from Firebase → SQLite (better-sqlite3). Old Expo `frontend/` deleted. Read the plan for architecture details.
+**Current:** `plans/ui-redesign-manual-geolocation.md` — UI rewrite to match `plans/UI sample/design-sample.html` (dark luxury mono + gold) + manual geolocation button (default WLY01, no auto-prompt). 11 phases, theme-first then geolocation. Read plan for full phase breakdown.
 
-**Step status:** ✅ Steps 0–8 complete. Android SDK required for Step 7 verification (`npx cap open android`).
+**Previous:** `plans/frontend-rewrite-nextjs-capacitor.md` — Next.js 16 + Tailwind v4 + Capacitor scaffold (Steps 0–8 ✅). Backend migrated from Firebase → SQLite (better-sqlite3). Old Expo `frontend/` deleted. Android SDK required for Step 7 verification (`npx cap open android`).
 
 ## Commands
 

@@ -49,12 +49,12 @@ router.get('/today', async (req: Request<{}, {}, {}, PrayerTimesQuery>, res: Res
       date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
       imsak: row.imsak,
       fajr: row.fajr,
-      sunrise: row.syuruk,
+      syuruk: row.syuruk,
       dhuhr: row.dhuhr,
       asr: row.asr,
-      sunset: row.sunset,
       maghrib: row.maghrib,
-      isha: row.isha
+      isha: row.isha,
+      source: 'cache',
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);

@@ -5,6 +5,9 @@ const config: CapacitorConfig = {
   appName: 'WaktuSolat',
   webDir: 'out',
   server: { androidScheme: 'https' },
+  android: {
+    allowMixedContent: true,
+  },
 };
 
 export default config;

@@ -22,7 +22,11 @@ export function useLocation(): State & { reload: () => void } {
         const zone = await resolveZone(coords);
         if (!cancelled) setState({ zone, loading: false, error: null });
       } catch (e) {
-        if (!cancelled) setState({ zone: null, loading: false, error: (e as Error).message });
+        const msg = (e as Error).message ?? '';
+        if (!cancelled) {
+          // Fall back to default zone on any error (permission denied, network, etc.)
+          setState({ zone: { zone: 'WLY01', state: 'Wilayah Persekutuan', location: 'Kuala Lumpur (default)' }, loading: false, error: null });
+        }
       }
     })();
     return () => { cancelled = true; };
