@@ -1,19 +1,27 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Clock, Settings } from 'lucide-react';
-import { cn } from '../lib/cn';
+import { Sun, Compass, Calendar, User } from 'lucide-react';
+import { cn } from '../lib/cn.js';
 
 const TABS = [
-  { href: '/', label: 'Prayer Times', Icon: Clock },
-  { href: '/settings', label: 'Settings', Icon: Settings },
+  { href: '/', label: 'Prayer', Icon: Sun },
+  { href: '/qibla', label: 'Qibla', Icon: Compass },
+  { href: '/calendar', label: 'Calendar', Icon: Calendar },
+  { href: '/settings', label: 'Settings', Icon: User },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white/80 backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/80">
-      <ul className="mx-auto flex max-w-md">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-[1] flex border-t border-border"
+      style={{
+        background: 'rgba(8,8,8,0.96)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0)',
+      }}
+    >
+      <ul className="mx-auto flex max-w-[390px] flex-1">
         {TABS.map(({ href, label, Icon }) => {
           const active = pathname === href;
           return (
@@ -21,11 +29,11 @@ export function BottomNav() {
               <Link
                 href={href}
                 className={cn(
-                  'flex flex-col items-center gap-1 py-3 text-xs',
-                  active ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-500'
+                  'flex flex-col items-center gap-1 py-3 text-[10px] uppercase tracking-wider transition-colors',
+                  active ? 'text-gold' : 'text-muted'
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 {label}
               </Link>
             </li>
