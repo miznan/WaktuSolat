@@ -1,26 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-prayer-imsak: #6B5B95;
-  --color-prayer-fajr: #FF6B6B;
-  --color-prayer-syuruk: #F4A261;
-  --color-prayer-dhuhr: #FFD93D;
-  --color-prayer-asr: #6BCB77;
-  --color-prayer-maghrib: #FF9F1C;
-  --color-prayer-isha: #264653;
+  --color-bg:        #080808;
+  --color-bg2:       #111111;
+  --color-bg3:       #1a1a1a;
+  --color-border:    #222222;
+  --color-text:      #e8e8e8;
+  --color-muted:     #555555;
+  --color-faint:     #2a2a2a;
+  --color-gold:      #d4a853;
+  --color-gold-dim:  #8a6a2a;
+  --color-green:     #4ade80;
 
-  --color-prayer-imsak-dark: #C8B6FF;
-  --color-prayer-fajr-dark: #FF9797;
-  --color-prayer-syuruk-dark: #FFB87A;
-  --color-prayer-dhuhr-dark: #FFDD57;
-  --color-prayer-asr-dark: #81C995;
-  --color-prayer-maghrib-dark: #FFB84D;
-  --color-prayer-isha-dark: #90E0EF;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
 
   --animate-slide-in: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-@custom-variant dark (&:where(.dark, .dark *));
 
 @keyframes slide-in {
   from { opacity: 0; transform: translateX(-16px); }
@@ -28,4 +24,26 @@
 }
 
 html, body { height: 100%; }
-body { @apply bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50; }
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 390px;
+  height: 100vh;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent, transparent 2px,
+    rgba(255,255,255,0.007) 2px, rgba(255,255,255,0.007) 4px
+  );
+  pointer-events: none;
+  z-index: 999;
+}
