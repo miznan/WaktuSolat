@@ -1,259 +1,497 @@
-# Deployment Guide
+# WaktuSolat - TrueNAS SCALE Deployment Guide
 
-## Overview
+Step-by-step guide to deploy WaktuSolat on TrueNAS SCALE 25.04+ with Docker, Portainer monitoring, and GitHub Actions CI/CD via Tailscale.
 
-WaktuSolat has two main components to deploy:
+---
 
-1. **Backend API** (Node.js/Express) - Serves prayer times data
-2. **Frontend App** (React Native/Android APK) - Mobile application
+## What You'll Have When Done
 
-## Backend Deployment
+| Service | Port | URL |
+|---------|------|-----|
+| Frontend (prayer times app) | 80 | `http://<truenas-ip>` |
+| Backend API | 3000 | `http://<truenas-ip>:3000` |
+| Portainer (Docker monitoring UI) | 9443 | `https://<truenas-ip>:9443` |
 
-### Option 1: Firebase Cloud Functions (Recommended)
+---
 
-**Advantages**: Free tier, scales automatically, integrates with Firestore
+## Prerequisites
 
-1. Install Firebase CLI:
-   ```bash
-   npm install -g firebase-tools
-   firebase login
-   ```
+- TrueNAS SCALE 25.04+ (Community Edition)
+- Tailscale installed on TrueNAS
+- GitHub account with this repo
+- SSH access to TrueNAS
 
-2. Initialize Firebase in backend:
-   ```bash
-   firebase init functions
-   ```
+---
 
-3. Deploy:
-   ```bash
-   firebase deploy --only functions
-   ```
+## Part 1: TrueNAS Apps to Install
 
-### Option 2: Heroku
+### 1.1 Install Docker (if not already available)
 
-**Advantages**: Simple deployment, good for prototyping
+TrueNAS SCALE 25.04 ships with Docker support via the Apps system.
 
-1. Create `Procfile`:
-   ```
-   web: node src/index.js
-   ```
+1. Go to **Apps** in TrueNAS web UI
+2. If prompted, choose a pool for app data (pick your main pool)
+3. Docker should be available automatically
 
-2. Push to Heroku:
-   ```bash
-   heroku create waktusolat-api
-   heroku config:set FIREBASE_PROJECT_ID=...
-   heroku config:set FIREBASE_PRIVATE_KEY=...
-   git push heroku main
-   ```
-
-### Option 3: AWS Lambda
-
-Use serverless framework:
+Verify via SSH:
 
 ```bash
-npm install -g serverless
-serverless deploy
+ssh admin@<truenas-ip>
+docker --version
+docker compose version
 ```
 
-### Option 4: Docker + Cloud Run
+If `docker` command not found, enable Docker:
+- Go to **Apps > Settings > Choose Pool for Apps**
+- Select your pool and save
+- Wait for initialization
 
-1. Create `Dockerfile`:
-   ```dockerfile
-   FROM node:18
-   WORKDIR /app
-   COPY package*.json ./
-   RUN npm install
-   COPY . .
-   EXPOSE 3000
-   CMD ["node", "src/index.js"]
-   ```
+### 1.2 Install Portainer (Docker Monitoring UI)
 
-2. Deploy to Google Cloud Run:
-   ```bash
-   gcloud builds submit --tag gcr.io/PROJECT_ID/waktusolat
-   gcloud run deploy waktusolat --image gcr.io/PROJECT_ID/waktusolat
-   ```
+Portainer is included in the `docker-compose.yml` and starts automatically. No separate TrueNAS app install needed.
 
-## Frontend Deployment
+After deployment, access at `https://<truenas-ip>:9443`.
 
-### Build Android APK
+**What Portainer gives you:**
+- Live container logs (click container > Logs)
+- Container status, CPU/memory usage
+- Start/stop/restart any container
+- View Docker networks and volumes
+- Stack management (your docker-compose as a "stack")
+
+### 1.3 Tailscale (already installed)
+
+Since you already have Tailscale on TrueNAS, note your TrueNAS Tailscale IP:
 
 ```bash
-npm run build:android
+tailscale ip -4
+# Example output: 100.64.0.5
 ```
 
-Or with Expo:
+Save this IP - you'll need it for GitHub secrets.
+
+---
+
+## Part 2: Create ZFS Datasets
+
+ZFS datasets give you snapshots, compression, and data integrity for the SQLite database.
+
+SSH into TrueNAS:
 
 ```bash
-eas build --platform android
+ssh admin@<truenas-ip>
 ```
 
-The APK can then be:
-- Uploaded to Google Play Store
-- Distributed directly to testers
-
-### Build for iOS
+Create datasets:
 
 ```bash
-eas build --platform ios
+# Create app directory structure
+sudo zfs create pool/apps 2>/dev/null || true
+sudo zfs create pool/apps/waktusolat 2>/dev/null || true
+sudo zfs create pool/apps/waktusolat/data
+
+# Enable compression (SQLite compresses well)
+sudo zfs set compression=lz4 pool/apps/waktusolat/data
+
+# Verify
+zfs list | grep waktusolat
 ```
 
-Upload to App Store using Xcode.
+> **Note:** Replace `pool` with your actual pool name. Check with `zpool list`.
 
-## Environment Variables
+Set permissions:
 
-### Backend
-
-Set these on your hosting platform:
-
-```
-FIREBASE_PROJECT_ID=your-id
-FIREBASE_PRIVATE_KEY=your-key
-FIREBASE_CLIENT_EMAIL=your-email
-NODE_ENV=production
-ALLOWED_ORIGINS=https://yourdomain.com
-API_BASE_URL=https://api.yourdomain.com
+```bash
+sudo chmod 755 /mnt/pool/apps/waktusolat/data
 ```
 
-### Frontend
+---
 
-Update `.env` before building:
+## Part 3: Clone Repo & Configure
+
+### 3.1 Clone the repository
+
+```bash
+cd /mnt/pool/apps
+git clone https://github.com/miznan/WaktuSolat.git waktusolat
+cd waktusolat
+```
+
+### 3.2 Create environment file
+
+```bash
+cp .env.docker.example .env
+```
+
+Edit `.env` with your values:
+
+```bash
+nano .env
+```
+
+Fill in:
+
+```env
+# Your TrueNAS LAN IP (NOT Tailscale IP - this is for devices on your WiFi)
+NEXT_PUBLIC_API_URL=http://192.168.0.19:3000
+
+# CORS origins - add all IPs/hostnames that will access the app
+ALLOWED_ORIGINS=http://192.168.0.19,http://truenas.local,http://localhost
+
+# Path to ZFS dataset for SQLite persistence
+DB_VOLUME_PATH=/mnt/pool/apps/waktusolat/data
+```
+
+> **How to find your TrueNAS LAN IP:**
+> ```bash
+> hostname -I | awk '{print $1}'
+> ```
+
+---
+
+## Part 4: First Deploy (Local Build)
+
+For the first time, build images locally on TrueNAS:
+
+```bash
+cd /mnt/pool/apps/waktusolat
+
+# Build and start all services
+docker compose up -d --build
+```
+
+This will take 5-10 minutes on first run because:
+1. Docker downloads base images (node:20-slim, nginx:alpine, portainer)
+2. Builds backend and frontend images
+3. Backend seeds 50+ JAKIM prayer zones on first boot
+
+### Watch the progress
+
+```bash
+# Watch all logs
+docker compose logs -f
+
+# Watch only backend (seeding progress)
+docker compose logs -f backend
+```
+
+### Verify everything works
+
+```bash
+# Backend health check
+curl http://localhost:3000/api/health
+# Should return: {"status":"OK","timestamp":"..."}
+
+# Frontend loads
+curl -s http://localhost:80/ | head -5
+# Should return HTML
+
+# Check all containers are running
+docker compose ps
+```
+
+### Verify SQLite persistence
+
+```bash
+ls -la /mnt/pool/apps/waktusolat/data/
+# Should see: waktusolat.db
+```
+
+### Access the services
+
+From any device on your network:
+- **App:** `http://<truenas-lan-ip>`
+- **API:** `http://<truenas-lan-ip>:3000/api/health`
+- **Portainer:** `https://<truenas-lan-ip>:9443`
+
+> **Portainer first-time setup:** Create an admin username and password when you first access it.
+
+---
+
+## Part 5: Set Up CI/CD (Auto-Deploy on Git Push)
+
+This makes it so pushing to `main` on GitHub automatically deploys to TrueNAS.
+
+### Flow
 
 ```
-EXPO_PUBLIC_API_URL=https://api.yourdomain.com
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-id
-EXPO_PUBLIC_FIREBASE_API_KEY=your-key
+git push to main
+  -> GitHub Actions builds Docker images
+  -> Pushes to GitHub Container Registry (GHCR)
+  -> Connects to TrueNAS via Tailscale
+  -> SSH: pulls new images & restarts containers
 ```
 
-## Database
+### 5.1 Create Tailscale OAuth Client
 
-### Firestore Setup
+GitHub Actions needs to join your Tailscale network to SSH into TrueNAS.
 
-1. Enable Firestore in Firebase Console
-2. Set security rules (allow read, require auth for write):
+1. Go to [Tailscale Admin Console](https://login.tailscale.com/admin/settings/oauth)
+2. Click **"Generate OAuth Client"**
+3. Set these permissions:
+   - **Devices: Write** (so the runner can register as a device)
+4. Add tag: `tag:ci`
+5. Save the **Client ID** and **Client Secret**
 
-```firestore
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /prayer-times/{document=**} {
-      allow read: if true;
-      allow write: if request.auth != null;
+### 5.2 Update Tailscale ACLs
+
+In Tailscale Admin Console > Access Controls, add:
+
+```json
+{
+  "tagOwners": {
+    "tag:ci": ["autogroup:admin"]
+  },
+  "acls": [
+    {
+      "action": "accept",
+      "src": ["tag:ci"],
+      "dst": ["<truenas-tailscale-ip>:22"]
     }
-  }
+  ]
 }
 ```
 
-3. Optionally enable automatic backups
+Replace `<truenas-tailscale-ip>` with your TrueNAS Tailscale IP (e.g., `100.64.0.5`).
 
-## Domain & SSL
+### 5.3 Create SSH Key for Deployment
 
-1. Register domain (Google Domains, Namecheap, etc.)
-2. Point DNS to your hosting provider
-3. Enable SSL certificate (free with Firebase/Cloud Run)
-
-## Monitoring & Logging
-
-### Firebase
-
-- View logs: Firebase Console → Functions → Logs
-- Set alerts: Firebase Console → Alerts
-
-### Cloud Run / Heroku
-
-- Check logs for errors
-- Set up uptime monitoring
-
-## Scheduled Data Refresh
-
-To periodically refresh JAKIM data:
-
-### Option 1: Cloud Tasks
-
-```javascript
-// In backend
-const tasks = require('@google-cloud/tasks');
-const client = new tasks.CloudTasksClient();
-
-async function schedulePrayerTimeRefresh() {
-  const project = process.env.FIREBASE_PROJECT_ID;
-  const queue = 'prayer-times-queue';
-  const location = 'asia-southeast1';
-  
-  const parent = client.queuePath(project, location, queue);
-  
-  const task = {
-    httpRequest: {
-      httpMethod: 'POST',
-      url: `https://region-project.cloudfunctions.net/refreshPrayerTimes`,
-    },
-  };
-  
-  await client.createTask({ parent, task });
-}
-```
-
-### Option 2: node-cron
-
-Add to backend if deployed as always-on server:
-
-```javascript
-import cron from 'node-cron';
-
-// Refresh every day at 2 AM
-cron.schedule('0 2 * * *', async () => {
-  console.log('Refreshing prayer times from JAKIM...');
-  // Call refreshPrayerTimes for all zones
-});
-```
-
-## Cost Estimation
-
-| Service | Free Tier | Cost |
-|---------|-----------|------|
-| Firestore | 50K reads/day | ~$0.06/100K reads |
-| Cloud Functions | 2M invocations/month | ~$0.40/1M calls |
-| Cloud Run | 2M requests/month | ~$0.20/1M requests |
-| Heroku | None (deprecated) | $7-25/month |
-
-For typical prayer times app (1000 DAU, 3 requests/day):
-- ~3000 reads/day = **Free tier**
-- Serverless = **<$1/month**
-
-## Rollback & Versioning
-
-### Backend
+On your local machine:
 
 ```bash
-# Heroku: Rollback to previous version
-heroku releases:rollback
-
-# Cloud Run: Revert to previous revision
-gcloud run services update-traffic waktusolat --to-revisions=PREVIOUS=100
+ssh-keygen -t ed25519 -C "github-actions-deploy" -f deploy_key -N ""
 ```
 
-### Frontend
+Copy public key to TrueNAS:
 
-Use version control:
-- Tag releases: `git tag v1.0.0`
-- Keep APK builds on CI/CD (GitHub Actions, etc.)
+```bash
+ssh-copy-id -i deploy_key.pub admin@<truenas-ip>
+```
 
-## Checklist
+Test SSH:
 
-- [ ] Set all environment variables on hosting platform
-- [ ] Test API endpoints from production domain
-- [ ] Enable HTTPS/SSL
-- [ ] Set up monitoring & alerts
-- [ ] Configure database backups
-- [ ] Document runbook for incident response
-- [ ] Test rollback procedures
-- [ ] Set up CI/CD pipeline (GitHub Actions)
-- [ ] Configure rate limiting if needed
-- [ ] Monitor Firestore costs
+```bash
+ssh -i deploy_key admin@<truenas-ip> "echo SSH works"
+```
 
-## References
+### 5.4 Add GitHub Secrets
 
-- [Firebase Deployment](https://firebase.google.com/docs/hosting)
-- [Heroku Node.js](https://devcenter.heroku.com/articles/nodejs)
-- [AWS Lambda](https://docs.aws.amazon.com/lambda/)
-- [Google Cloud Run](https://cloud.google.com/run/docs)
+Go to your GitHub repo > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**
+
+Add these secrets:
+
+| Secret Name | Value | Where to Get It |
+|-------------|-------|-----------------|
+| `NEXT_PUBLIC_API_URL` | `http://192.168.0.19:3000` | Your TrueNAS LAN IP + port 3000 |
+| `TS_OAUTH_CLIENT_ID` | `tskey-client-...` | Step 5.1 - Tailscale OAuth client ID |
+| `TS_OAUTH_SECRET` | `tskey-client-...` | Step 5.1 - Tailscale OAuth secret |
+| `TRUENAS_TAILSCALE_IP` | `100.64.0.5` | `tailscale ip -4` on TrueNAS |
+| `TRUENAS_USER` | `admin` | Your TrueNAS SSH username |
+| `TRUENAS_SSH_KEY` | Contents of `deploy_key` file | `cat deploy_key` (private key, NOT .pub) |
+
+### 5.5 Authenticate GHCR on TrueNAS
+
+TrueNAS needs to pull images from GitHub Container Registry.
+
+Create a GitHub Personal Access Token (PAT):
+1. Go to [GitHub Settings > Tokens](https://github.com/settings/tokens?type=beta)
+2. Create token with `read:packages` scope
+3. On TrueNAS:
+
+```bash
+echo "<YOUR_GITHUB_PAT>" | docker login ghcr.io -u miznan --password-stdin
+```
+
+> If the repo is **public**, you can skip this - public GHCR images don't need auth.
+
+### 5.6 Test CI/CD
+
+1. Push a commit to `main`:
+   ```bash
+   git add . && git commit -m "test: trigger CI/CD" && git push
+   ```
+2. Go to GitHub repo > **Actions** tab
+3. Watch the "Build and Deploy" workflow
+4. After ~5 min, check TrueNAS:
+   ```bash
+   docker compose ps
+   docker compose logs --tail 20
+   ```
+
+---
+
+## Part 6: Ongoing Operations
+
+### View Logs
+
+**Via Portainer (easiest):**
+- Open `https://<truenas-ip>:9443`
+- Click Containers > waktusolat-backend > Logs
+
+**Via SSH:**
+
+```bash
+cd /mnt/pool/apps/waktusolat
+
+# All logs
+docker compose logs --tail 100
+
+# Follow backend logs live
+docker compose logs -f backend
+
+# Follow frontend logs live
+docker compose logs -f frontend
+```
+
+### Restart Services
+
+**Via Portainer:** Click container > Restart button
+
+**Via SSH:**
+
+```bash
+cd /mnt/pool/apps/waktusolat
+docker compose restart          # restart all
+docker compose restart backend  # restart one
+```
+
+### Manual Deploy (without CI/CD)
+
+```bash
+cd /mnt/pool/apps/waktusolat
+git pull
+docker compose up -d --build
+```
+
+Or use the deploy script (after CI has pushed images to GHCR):
+
+```bash
+bash scripts/deploy.sh
+```
+
+### Update to Specific Version (Rollback)
+
+Each CI build tags images with the git commit SHA:
+
+```bash
+cd /mnt/pool/apps/waktusolat
+
+# Find the commit SHA you want to rollback to
+# (check GitHub commits page or: git log --oneline)
+
+# Pull specific version
+docker pull ghcr.io/miznan/waktusolat-backend:<commit-sha>
+docker pull ghcr.io/miznan/waktusolat-frontend:<commit-sha>
+
+# Update docker-compose to use that tag, then:
+docker compose up -d --no-build
+```
+
+### Backup SQLite Database
+
+ZFS snapshots are the best backup for SQLite:
+
+```bash
+# Manual snapshot
+sudo zfs snapshot pool/apps/waktusolat/data@backup-$(date +%Y%m%d)
+
+# List snapshots
+zfs list -t snapshot | grep waktusolat
+
+# Restore from snapshot (destructive - replaces current data)
+sudo zfs rollback pool/apps/waktusolat/data@backup-20260509
+```
+
+Set up automatic daily snapshots in TrueNAS:
+1. Go to **Data Protection** > **Periodic Snapshot Tasks**
+2. Add task for `pool/apps/waktusolat/data`
+3. Schedule: Daily, keep 7 snapshots
+
+### Check Disk Usage
+
+```bash
+# Docker images
+docker system df
+
+# ZFS dataset
+zfs list pool/apps/waktusolat/data
+
+# Clean unused Docker data
+docker system prune -f
+```
+
+---
+
+## Troubleshooting
+
+### Container won't start
+
+```bash
+docker compose logs backend    # check for errors
+docker compose logs frontend
+```
+
+Common issues:
+- **Port 80 already in use:** Another TrueNAS app using port 80. Change frontend port in `docker-compose.yml` to `8080:80`
+- **Port 3000 already in use:** Change backend port mapping
+- **SQLite locked:** Only one backend container can use the DB. Check no duplicate containers: `docker ps -a`
+
+### Backend health check failing
+
+Backend needs up to 2 minutes on first boot to seed all zones. Check logs:
+
+```bash
+docker compose logs -f backend
+# Watch for "Prayer Times API running on port 3000"
+```
+
+### Frontend shows blank page or API errors
+
+The `NEXT_PUBLIC_API_URL` is baked into the frontend at build time. If wrong:
+
+1. Fix the value in `.env` or GitHub secret `NEXT_PUBLIC_API_URL`
+2. Rebuild: `docker compose up -d --build frontend`
+
+### Can't access from phone/other devices
+
+- Verify TrueNAS LAN IP: `hostname -I`
+- Verify containers are running: `docker compose ps`
+- Check firewall: TrueNAS SCALE usually has no firewall by default
+- Try from TrueNAS itself: `curl http://localhost:80/`
+
+### CI/CD deploy fails
+
+Check GitHub Actions logs. Common issues:
+- **Tailscale connection failed:** Verify OAuth client ID/secret, check ACLs allow `tag:ci` to reach TrueNAS
+- **SSH auth failed:** Verify `TRUENAS_SSH_KEY` is the private key (not .pub), SSH is enabled on TrueNAS
+- **Docker pull fails:** Run `docker login ghcr.io` on TrueNAS, or make GHCR packages public
+
+### Reset everything
+
+```bash
+cd /mnt/pool/apps/waktusolat
+docker compose down -v          # stop and remove volumes
+docker system prune -af         # clean all images
+docker compose up -d --build    # fresh start
+```
+
+---
+
+## Architecture Summary
+
+```
+Your Phone/Browser (LAN)
+  |
+  |-- http://192.168.0.19       -> nginx (port 80)  -> static HTML/JS/CSS
+  |-- http://192.168.0.19:3000  -> Node.js (port 3000) -> Express API
+  |-- https://192.168.0.19:9443 -> Portainer (monitoring)
+
+GitHub push to main
+  -> GitHub Actions (build images)
+  -> GHCR (store images)
+  -> Tailscale (network tunnel)
+  -> TrueNAS SSH (pull & restart)
+
+Data:
+  /mnt/pool/apps/waktusolat/data/waktusolat.db  (ZFS, snapshotted)
+```
