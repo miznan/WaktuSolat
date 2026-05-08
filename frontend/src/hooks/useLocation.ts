@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { getCurrentLocation, resolveZone } from '../services/locationService.js';
-import type { ZoneResolution } from '../types/index.js';
+import { getCurrentLocation, resolveZone } from '../services/locationService';
+import type { ZoneResolution } from '../types/index';
 
 const DEFAULT_ZONE: ZoneResolution = {
   zone: 'WLY01',

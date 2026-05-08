@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { clearCache } from '../../lib/cache.js';
+import { clearCache } from '../../lib/cache';
 
 export default function SettingsPage() {
   const [cleared, setCleared] = useState(false);

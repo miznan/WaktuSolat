@@ -1,4 +1,4 @@
-import type { DayPrayerTimes, PrayerName } from '../types/index.js';
+import type { DayPrayerTimes, PrayerName } from '../types/index';
 
 const PRAYER_ORDER: PrayerName[] = ['imsak', 'fajr', 'syuruk', 'dhuhr', 'asr', 'maghrib', 'isha'];
 

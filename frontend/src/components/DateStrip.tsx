@@ -1,4 +1,4 @@
-import { formatHijri, formatGregorian } from '../lib/hijri.js';
+import { formatHijri, formatGregorian } from '../lib/hijri';
 
 export function DateStrip({ date }: { date: Date }) {
   return (
