@@ -61,3 +61,4 @@ tsconfig.json
 
 # Backup files
 CLAUDE.original.md
+/.claude

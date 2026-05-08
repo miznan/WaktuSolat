@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Sun, Compass, Calendar, User } from 'lucide-react';
-import { cn } from '../lib/cn.js';
+import { cn } from '../lib/cn';
 
 const TABS = [
   { href: '/', label: 'Prayer', Icon: Sun },

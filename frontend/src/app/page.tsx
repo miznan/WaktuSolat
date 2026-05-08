@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { LocationHeader } from '../components/LocationHeader.js';
-import { DayTabs } from '../components/DayTabs.js';
-import { DateStrip } from '../components/DateStrip.js';
-import { NextPrayerHero } from '../components/NextPrayerHero.js';
-import { PrayerList } from '../components/PrayerList.js';
-import { ErrorBanner } from '../components/ErrorBanner.js';
-import { useLocation } from '../hooks/useLocation.js';
-import { usePrayerTimes } from '../hooks/usePrayerTimes.js';
+import { LocationHeader } from '../components/LocationHeader';
+import { DayTabs } from '../components/DayTabs';
+import { DateStrip } from '../components/DateStrip';
+import { NextPrayerHero } from '../components/NextPrayerHero';
+import { PrayerList } from '../components/PrayerList';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { useLocation } from '../hooks/useLocation';
+import { usePrayerTimes } from '../hooks/usePrayerTimes';
 
 export default function HomePage() {
   const loc = useLocation();

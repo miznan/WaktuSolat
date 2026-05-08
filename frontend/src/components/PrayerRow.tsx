@@ -1,5 +1,5 @@
-import type { PrayerName } from '../types/index.js';
-import { cn } from '../lib/cn.js';
+import type { PrayerName } from '../types/index';
+import { cn } from '../lib/cn';
 
 interface Props {
   name: PrayerName;

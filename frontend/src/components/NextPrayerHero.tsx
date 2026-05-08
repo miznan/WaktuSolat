@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import type { DayPrayerTimes } from '../types/index.js';
-import { computeNextPrayer, formatCountdown, progressPercent } from '../lib/nextPrayer.js';
+import type { DayPrayerTimes } from '../types/index';
+import { computeNextPrayer, formatCountdown, progressPercent } from '../lib/nextPrayer';
 
 export function NextPrayerHero({ times, now }: { times: DayPrayerTimes | null; now: Date }) {
   const [countdown, setCountdown] = useState('--');

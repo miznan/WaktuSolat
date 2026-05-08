@@ -1,6 +1,6 @@
-import type { DayPrayerTimes, PrayerName } from '../types/index.js';
-import { PrayerRow } from './PrayerRow.js';
-import { computeNextPrayer } from '../lib/nextPrayer.js';
+import type { DayPrayerTimes, PrayerName } from '../types/index';
+import { PrayerRow } from './PrayerRow';
+import { computeNextPrayer } from '../lib/nextPrayer';
 
 const ORDER: PrayerName[] = ['imsak', 'fajr', 'syuruk', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const META: Record<PrayerName, { en: string; arabic: string }> = {

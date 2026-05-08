@@ -1,4 +1,4 @@
-import { Ornament } from './Ornament.js';
+import { Ornament } from './Ornament';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
