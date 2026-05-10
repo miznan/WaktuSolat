@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import Database, { Statement } from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -26,4 +26,30 @@ db.exec(`
     PRIMARY KEY (zone, year, month, day)
   );
   CREATE INDEX IF NOT EXISTS idx_zone_ym ON prayer_calendar (zone, year, month);
+  CREATE TABLE IF NOT EXISTS seed_log (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at    TEXT NOT NULL,
+    completed_at  TEXT,
+    zones_total   INTEGER NOT NULL,
+    zones_success INTEGER NOT NULL DEFAULT 0,
+    zones_failed  INTEGER NOT NULL DEFAULT 0,
+    failed_zones  TEXT,
+    trigger       TEXT NOT NULL DEFAULT 'manual',
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+export const insertSeedLog: Statement = db.prepare(`
+  INSERT INTO seed_log (started_at, zones_total, trigger)
+  VALUES (?, ?, ?)
+`);
+
+export const updateSeedLog: Statement = db.prepare(`
+  UPDATE seed_log
+  SET completed_at = ?, zones_success = ?, zones_failed = ?, failed_zones = ?
+  WHERE id = ?
+`);
+
+export const getLatestSeedLog: Statement = db.prepare(`
+  SELECT * FROM seed_log ORDER BY id DESC LIMIT 1
 `);
