@@ -1,249 +1,198 @@
-# WaktuSolat - Prayer Times Android App
+# WaktuSolat - Malaysian Prayer Times App
 
-A full-stack Android application that provides accurate Islamic prayer times based on JAKIM (Malaysian Islamic Development Department) data with automatic location detection.
+Full-stack app providing accurate Islamic prayer times from JAKIM (Malaysian Islamic Development Department). Backend caches all 54 JAKIM zones in SQLite, frontend served as static site via nginx.
 
-## Architecture Overview
-
-**Three-tier architecture:**
-- **Frontend**: React Native (cross-platform iOS/Android)
-- **Backend**: Node.js/Express (prayer times API, data sync)
-- **Database**: Firebase Firestore (centralized prayer times data, offline support)
-
-### Data Flow
+## Architecture
 
 ```
-Device Location → Backend (reverse geocode to zone)
-              ↓
-         JAKIM API fetch
-              ↓
-         Firebase Firestore cache
-              ↓
-         React Native client (display)
+Frontend (Next.js static export → nginx)
+  → GET /api/prayer-times/today?zone=SGR01
+      → SQLite cache (prayer_calendar table)
+      → JAKIM e-Solat API on cache miss
 ```
+
+| Layer | Tech | Purpose |
+|-------|------|---------|
+| Frontend | Next.js 16 + Tailwind v4 | Static PWA, dark luxury UI |
+| Backend | Express + TypeScript (ESM) | API proxy, SQLite cache, cron |
+| Database | SQLite (better-sqlite3) | Prayer calendar + seed logs |
+| Deployment | Docker + nginx | TrueNAS SCALE / any Docker host |
+| CI/CD | GitHub Actions + Tailscale | Auto-deploy on push to main |
+| Monitoring | Portainer CE | Container logs, status, management |
 
 ## Project Structure
 
 ```
-├── frontend/                          # React Native Expo app
-│   ├── src/
-│   │   ├── screens/
-│   │   │   ├── PrayerTimesScreen.js  # Main prayer times display
-│   │   │   └── SettingsScreen.js     # User preferences
-│   │   └── services/
-│   │       ├── locationService.js    # Geolocation & reverse geocoding
-│   │       └── prayerTimeService.js  # API calls & local caching
-│   ├── App.js                        # Navigation setup
-│   └── app.json                      # Expo configuration
+├── backend/                    # Express API server (TypeScript, ESM)
+│   └── src/
+│       ├── index.ts           # App entry, route mounting, boot seed
+│       ├── routes/
+│       │   ├── prayerTimes.ts # /today, /, /refresh endpoints
+│       │   ├── location.ts    # /resolve-zone (coordinates → zone)
+│       │   └── admin.ts       # /seed-calendar (manual trigger)
+│       └── services/
+│           ├── jakimClient.ts # JAKIM e-Solat HTTP client
+│           ├── calendarService.ts # Seed logic, cron, on-demand fetch
+│           ├── alertService.ts # Webhook notifications for cron
+│           ├── jakimService.ts # Zone coordinate mapping
+│           └── db.ts          # SQLite schema + prepared statements
 │
-├── backend/                           # Express API server
-│   ├── src/
-│   │   ├── index.js                  # Server entry point
-│   │   ├── routes/
-│   │   │   ├── prayerTimes.js        # GET/POST prayer times endpoints
-│   │   │   └── location.js           # Location service endpoints
-│   │   └── services/
-│   │       ├── firebase.js           # Firestore operations
-│   │       └── jakimService.js       # JAKIM API integration
-│   └── package.json
+├── frontend/                   # Next.js 16 static export
+│   └── src/
+│       ├── app/               # App Router pages
+│       ├── components/        # UI components
+│       ├── hooks/             # useLocation, usePrayerTimes
+│       ├── services/          # API client, prayer time service
+│       ├── lib/               # Cache, theme, utilities
+│       └── types/             # TypeScript interfaces
 │
-├── docs/                              # Documentation
-├── .github/copilot-instructions.md   # This file
-└── package.json                       # Monorepo workspace config
+├── docker-compose.yml          # Backend + Frontend + Portainer
+├── .github/workflows/deploy.yml # CI/CD pipeline
+├── scripts/deploy.sh           # Manual deploy script
+├── docs/DEPLOYMENT.md          # TrueNAS setup guide
+└── plans/                      # Implementation plans
 ```
 
 ## Quick Start
 
 ### Prerequisites
-- Node.js 18+
-- Firebase project (Firestore + Authentication)
-- Expo CLI: `npm install -g expo-cli`
 
-### Installation
+- Node.js 20+
+- npm 9+
 
-1. **Clone and install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Configure Firebase:**
-   - Create a Firebase project at [firebase.google.com](https://firebase.google.com)
-   - Backend: Copy `.env.example` to `.env` and fill in Firebase credentials
-   - Frontend: Copy `.env.example` to `.env` with Firebase web config
-
-3. **Start development:**
-   ```bash
-   # Terminal 1: Backend API
-   npm run backend:dev
-
-   # Terminal 2: Frontend
-   npm run frontend:start
-   ```
-
-4. **Build Android APK:**
-   ```bash
-   npm run build:android
-   ```
-
-## Key Design Patterns
-
-### 1. **Caching Strategy**
-- Prayer times cached locally (24-hour TTL)
-- Location cached to reduce repeated geocoding
-- Offline support: stale cache served on API failure
-- File: [frontend/src/services/prayerTimeService.js](frontend/src/services/prayerTimeService.js#L17)
-
-### 2. **Location Detection**
-- Auto-request fine location permission on app start
-- Reverse geocode to human-readable location name
-- Map coordinates to JAKIM prayer zones (expandable)
-- File: [frontend/src/services/locationService.js](frontend/src/services/locationService.js)
-
-### 3. **JAKIM Integration**
-- Fetch prayer times via JAKIM API (POST to e-solat.gov.my)
-- Store in Firestore for centralized updates
-- Backend can refresh on schedule (node-cron)
-- File: [backend/src/services/jakimService.js](backend/src/services/jakimService.js)
-
-### 4. **Error Handling**
-- API failures gracefully fall back to cache
-- Permission denials show actionable error messages
-- Health check endpoint (`/api/health`) for startup validation
-- Files: [backend/src/index.js](backend/src/index.js#L25), [frontend/src/screens/PrayerTimesScreen.js](frontend/src/screens/PrayerTimesScreen.js#L46)
-
-## Development Workflows
-
-### Running Locally
-
-**Backend only (with mock data):**
-```bash
-cd backend && npm run dev
-# Server runs on http://localhost:3000
-```
-
-**Frontend only (with remote API):**
-```bash
-cd frontend && npm start
-# Choose Android/iOS/Web
-```
-
-**Full stack:**
-```bash
-npm run dev  # Runs both concurrently
-```
-
-### Testing Prayer Times Fetch
+### Local Development
 
 ```bash
-# Terminal: Query API directly
-curl "http://localhost:3000/api/prayer-times?lat=3.1357&lng=101.6880&location=KL"
+# Backend
+cd backend
+cp .env.example .env
+npm install
+npm run dev          # http://localhost:3000
 
-# Response includes: imsak, fajr, dhuhr, asr, maghrib, isha times
+# Frontend (separate terminal)
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev          # http://localhost:3001
 ```
 
-### Building for Production
+### Docker (Production)
 
-1. **Update JAKIM zone mapping:**
-   - Current: Simplified KL-only mapping in [jakimService.js](backend/src/services/jakimService.js#L32)
-   - Needs expansion with actual state/district boundaries
-   
-2. **Build APK:**
-   ```bash
-   npm run build:android
-   # Or with Expo:
-   eas build --platform android
-   ```
+```bash
+cp .env.docker.example .env
+# Edit .env with your LAN IP
 
-3. **Deploy backend:**
-   - Firebase Cloud Functions, Heroku, or AWS Lambda
-   - Environment variables for Firebase credentials
-   - Enable CORS for mobile client origins
+docker compose up -d --build
+# Frontend: http://localhost
+# Backend:  http://localhost:3000
+# Portainer: https://localhost:9443
+```
 
-## Critical Implementation Notes
+## API Endpoints
 
-### JAKIM API Reliability
-- e-solat.gov.my doesn't have official API documentation
-- Current implementation uses POST to `/webuser/landing/do/getJsonSchedule`
-- May need to update if JAKIM changes endpoint structure
-- Alternative: Parse HTML response if API becomes unavailable
+| Method | Path | Params | Response |
+|--------|------|--------|----------|
+| GET | `/api/health` | — | `{ status, timestamp, lastSeed }` |
+| GET | `/api/prayer-times/today` | `?zone=SGR01` | Today's times for zone |
+| GET | `/api/prayer-times` | `?zone=SGR01&year=2026&month=5` | Full month data |
+| POST | `/api/prayer-times/refresh` | `{ zone, year, month }` | Force re-fetch from JAKIM |
+| POST | `/api/location/resolve-zone` | `{ lat, lng }` | Zone code from coordinates |
+| POST | `/api/admin/seed-calendar` | `{ year, month }` | Seed all zones for month |
 
-### Zone Code Mapping
-The `getZoneFromCoordinates()` function is incomplete. Requires:
-- State/district GeoJSON boundaries
-- Proper geospatial queries (e.g., point-in-polygon)
-- Mapping all 14 Malaysian zones to JAKIM codes (WP, SBH, SGR, KDH, KTN, TRG, PHG, PRK, KUL, AOR, JHR, MLK, SLG)
+### Example
 
-### Offline-First Architecture
-- Prayer times in AsyncStorage = weeks of offline access
-- Location name cached (24h)
-- Backend only needed for updates/sync
+```bash
+curl "http://localhost:3000/api/prayer-times/today?zone=WLY01"
+```
 
-### Firebase Costs
-- Free tier covers typical usage (read/write limits)
-- Set up Firestore security rules to allow read-only mobile client access
-- Consider data retention policies for historical prayer times
+```json
+{
+  "zone": "WLY01",
+  "date": "2026-05-10",
+  "imsak": "05:49",
+  "fajr": "05:59",
+  "syuruk": "07:07",
+  "dhuhr": "13:13",
+  "asr": "16:32",
+  "maghrib": "19:17",
+  "isha": "20:28",
+  "source": "cache"
+}
+```
+
+## JAKIM e-Solat Integration
+
+**API:** `https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat`
+
+- Supports `today`, `week`, `month`, `year` periods
+- 54 zones covering all Malaysian states
+- Backend seeds current month on boot, cron fetches next month on 25th
+- On-demand fetch for cache misses (no user-facing failure)
+- Rate limited: 500ms between zone requests
 
 ## Environment Variables
 
-### Backend (.env)
-```
-PORT=3000
-NODE_ENV=development
-FIREBASE_PROJECT_ID=...
-FIREBASE_PRIVATE_KEY=... (newlines as \n)
-FIREBASE_CLIENT_EMAIL=...
-JAKIM_API_URL=https://www.e-solat.gov.my/
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8081
-API_BASE_URL=http://localhost:3000
-```
+### Backend (`backend/.env`)
 
-### Frontend (.env)
-```
-EXPO_PUBLIC_API_URL=http://localhost:3000
-EXPO_PUBLIC_FIREBASE_API_KEY=...
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=...
-EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=...
-```
+| Variable | Required | Default | Purpose |
+|----------|----------|---------|---------|
+| `PORT` | No | `3000` | Server port |
+| `DB_PATH` | No | `./data/waktusolat.db` | SQLite path |
+| `ALLOWED_ORIGINS` | No | `*` | CORS origins |
+| `ALERT_WEBHOOK_URL` | No | — | Cron alert webhook (Discord/Ntfy/Telegram) |
 
-## Dependencies Overview
+### Frontend (`frontend/.env.local`)
 
-**Frontend (React Native):**
-- `expo` - Development & build environment
-- `expo-location` - Geolocation & reverse geocoding
-- `firebase` - Firestore client
-- `@react-navigation/*` - Tab/screen navigation
-- `axios` - HTTP client
-- `date-fns` - Date formatting
+| Variable | Required | Default | Purpose |
+|----------|----------|---------|---------|
+| `NEXT_PUBLIC_API_URL` | Yes | `http://localhost:3000` | Backend URL |
 
-**Backend (Node.js):**
-- `express` - Web framework
-- `firebase-admin` - Firestore server SDK
-- `axios` - HTTP client for JAKIM
-- `node-cron` - Scheduled data sync
-- `cors` - Cross-origin requests for mobile
+## Deployment
 
-## Troubleshooting
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full TrueNAS SCALE setup guide covering:
+- Docker + Portainer installation
+- ZFS datasets for SQLite persistence
+- GitHub Actions CI/CD via Tailscale
+- Monitoring and troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| "API server not accessible" | Check backend running on port 3000 |
-| Empty prayer times | JAKIM zone mapping incomplete for your location |
-| Location permission denied | User rejected permission in OS settings |
-| Firebase auth errors | Check `.env` credentials match Firebase console |
-| APK build fails | Run `npm install` in both frontend & backend |
+## Cron & Alerts
 
-## Next Steps
+Monthly cron runs on 25th — seeds next month for all 54 zones. After completion:
+- Results logged to `seed_log` table
+- Webhook notification sent (if `ALERT_WEBHOOK_URL` configured)
+- Failed zones auto-retry once after 5 min
+- Health endpoint shows last seed status
 
-- [ ] Implement remaining JAKIM zones (currently KL-only)
-- [ ] Add prayer time notifications (background service)
-- [ ] Multi-language support (EN/MS/AR)
-- [ ] Add iCal export for calendar sync
-- [ ] Implement user accounts for custom location lists
-- [ ] Add prayer direction (Qibla) compass
-- [ ] Push notifications via Firebase Cloud Messaging
+Supported alert channels:
+- Discord webhook
+- Ntfy topic
+- Telegram bot
+- Any generic webhook (POST JSON)
+
+## Zone Codes
+
+54 JAKIM zones, format: `[STATE][NUMBER]` (e.g., `WLY01`, `SGR03`, `SBH07`)
+
+| State | Zones | Region |
+|-------|-------|--------|
+| WLY | 01-02 | Wilayah Persekutuan (KL, Putrajaya, Labuan) |
+| SGR | 01-03 | Selangor |
+| JHR | 01-05 | Johor |
+| PHG | 01-07 | Pahang |
+| PRK | 01-07 | Perak |
+| KDH | 01-07 | Kedah |
+| SBH | 01-07 | Sabah |
+| SWK | 01-09 | Sarawak |
+| KTN | 01-02 | Kelantan |
+| TRG | 01-04 | Terengganu |
+| NGS | 01-03 | Negeri Sembilan |
+| MLK | 01 | Melaka |
+| PNG | 01 | Pulau Pinang |
+| PRL | 01 | Perlis |
 
 ## References
 
 - JAKIM e-Solat: https://www.e-solat.gov.my
-- Expo Documentation: https://docs.expo.dev
-- Firebase Firestore: https://firebase.google.com/docs/firestore
-- React Native: https://reactnative.dev
+- API endpoint: `https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat`
+- Next.js: https://nextjs.org
+- Capacitor: https://capacitorjs.com
