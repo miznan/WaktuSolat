@@ -1,5 +1,6 @@
 import { db, insertSeedLog, updateSeedLog, getLatestSeedLog } from './db.js';
 import { fetchMonth, fetchToday, NormalizedPrayerEntry } from './jakimClient.js';
+import { sendSeedAlert } from './alertService.js';
 import cron from 'node-cron';
 
 export const ALL_ZONES: string[] = [
@@ -246,7 +247,9 @@ export async function seedAllZonesIfEmpty(): Promise<SeedReport | null> {
   if (row.n === 0) {
     console.log('[SEED] DB empty, starting boot seed...');
     const now = new Date();
-    return seedAllZones(now.getFullYear(), now.getMonth() + 1, 'boot');
+    const report = await seedAllZones(now.getFullYear(), now.getMonth() + 1, 'boot');
+    await sendSeedAlert(report);
+    return report;
   }
   console.log(`[SEED] DB has ${row.n} rows, skipping boot seed`);
   return null;
@@ -271,7 +274,10 @@ export const scheduleMonthlyRefresh = (): void => {
       }
     }
 
-    // Alert wired in Phase 6
+    const finalReport = getLatestSeedReport();
+    if (finalReport) {
+      await sendSeedAlert(finalReport);
+    }
     console.log('[CRON] Monthly seed complete');
   });
 };
