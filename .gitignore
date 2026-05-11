@@ -44,11 +44,11 @@ firebase-debug.log
 # Test coverage
 coverage/
 
-# SQLite database (runtime data — use data/.gitkeep to track empty dir)
-data/*.db
-data/*.db-journal
-data/*.db-shm
-data/*.db-wal
+# SQLite database (runtime data)
+**/data/*.db
+**/data/*.db-journal
+**/data/*.db-shm
+**/data/*.db-wal
 
 # Claude Code — local user settings (machine-specific)
 .claude/settings.local.json
