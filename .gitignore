@@ -1,5 +1,5 @@
 node_modules/
-package-lock.json
+/package-lock.json
 
 # Environment — never commit secrets
 .env
@@ -40,6 +40,9 @@ desktop.ini
 .firebase/
 firestore-debug.log
 firebase-debug.log
+
+# Test coverage
+coverage/
 
 # Test coverage
 coverage/
