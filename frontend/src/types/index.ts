@@ -11,7 +11,7 @@ export interface DayPrayerTimes {
 
 export interface TodayResponse extends DayPrayerTimes {
   zone: string;
-  source: 'jakim' | 'cache';
+  source: 'cache' | 'api';
 }
 
 export interface MonthResponse {

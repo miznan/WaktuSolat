@@ -4,9 +4,7 @@ import dotenv from 'dotenv';
 import prayerTimesRouter from './routes/prayerTimes.js';
 import locationRouter from './routes/location.js';
 import adminRouter from './routes/admin.js';
-import { initializeFirebase } from './services/firebase.js';
-import { db } from './services/db.js';
-import { seedAllZonesIfEmpty, scheduleMonthlyRefresh } from './services/calendarService.js';
+import { seedAllZonesIfEmpty, scheduleMonthlyRefresh, getLatestSeedReport } from './services/calendarService.js';
 
 dotenv.config();
 
@@ -26,10 +24,6 @@ app.use((req, _res, next) => {
   next();
 });
 
-// Initialize Firebase
-initializeFirebase();
-
-void db;
 (async () => {
   await seedAllZonesIfEmpty();
   scheduleMonthlyRefresh();
@@ -43,7 +37,12 @@ app.use('/api/admin', adminRouter);
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response): void => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+  const lastSeed = getLatestSeedReport();
+  res.json({
+    status: 'OK',
+    timestamp: new Date().toISOString(),
+    lastSeed: lastSeed ?? undefined,
+  });
 });
 
 console.log('✅ Routes mounted successfully');
