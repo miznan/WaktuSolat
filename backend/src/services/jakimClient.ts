@@ -5,13 +5,16 @@ const JAKIM_ROUTE = 'esolatApi/takwimsolat';
 const REQUEST_TIMEOUT = 15000;
 
 const MONTHS: Record<string, number> = {
+  // English
   Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
   Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
+  // Malay (JAKIM API uses these)
+  Mac: 3, Mei: 5, Julai: 7, Ogos: 8, Ogo: 8, Okt: 10, Dis: 12,
 };
 
 interface JakimRawEntry {
   hijri: string;
-  date: string;    // "10-May-2026"
+  date: string;    // "10-Mei-2026" (Malay month names from API)
   day: string;     // "Sunday"
   imsak: string;   // "05:49:00"
   fajr: string;
