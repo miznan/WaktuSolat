@@ -1,5 +1,5 @@
 node_modules/
-package-lock.json
+/package-lock.json
 
 # Environment — never commit secrets
 .env
@@ -62,4 +62,3 @@ tsconfig.json
 
 # Backup files
 CLAUDE.original.md
-/.claude
