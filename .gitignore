@@ -57,8 +57,8 @@ coverage/
 .github/skills/
 
 # Expo legacy artifacts (root-level, replaced by frontend-web/)
-app.json
-tsconfig.json
+/app.json
+/tsconfig.json
 
 # Backup files
 CLAUDE.original.md
