@@ -44,9 +44,6 @@ firebase-debug.log
 # Test coverage
 coverage/
 
-# Test coverage
-coverage/
-
 # SQLite database (runtime data)
 **/data/*.db
 **/data/*.db-journal
