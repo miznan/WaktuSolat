@@ -14,10 +14,14 @@ out/
 build/
 .next/
 
-# Capacitor / Android
-android/
+# Capacitor / Android — commit platform source, ignore build outputs
 ios/
-.gradle/
+**/android/app/build/
+**/android/.gradle/
+**/android/build/
+**/.gradle/
+*.apk
+*.aab
 
 # Expo (old frontend)
 .expo/

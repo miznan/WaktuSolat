@@ -159,23 +159,40 @@ Run: `npx playwright test`
 - Light mode is default (`:root`); dark overrides in `html.dark`
 - `usePrayerTimes(zone, dayOffset)` — always pass dayOffset, even if 0
 
-## APK Build (Phase 5 — pending)
+## APK Build (Phase 5)
 
-Prereqs (on the machine running the build):
-- JDK 17, Android SDK (platform 34 + build-tools 34), `ANDROID_HOME` exported
-- `NEXT_PUBLIC_API_URL=http://<LAN_IP>:3000` in `frontend/.env.production`
-- `ALLOWED_ORIGINS` in backend must include `capacitor://localhost`
+**Environment:**
+- NAS LAN IP: `192.168.0.16`
+- Backend port: `3000`, Frontend (web) port: `8080`
+- JDK 17 ✅ installed on local machine
+- Android SDK ✅ installed on local machine (`ANDROID_HOME` must be exported)
 
-Steps:
+**env files:**
+- `frontend/.env.production` → `NEXT_PUBLIC_API_URL=http://192.168.0.16:3000`
+- `backend/.env` (production) → `ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost`
+- Docker `.env` at repo root → `NEXT_PUBLIC_API_URL`, `ALLOWED_ORIGINS`, `DB_VOLUME_PATH`
+
+**Steps (run on local machine with Android SDK):**
 ```bash
 cd frontend
 npx cap add android                         # one-time: generates android/
 npm run build:android                       # next build && cap sync android
-# add frontend/android/app/src/main/res/xml/network_security_config.xml (LAN cleartext)
-# add frontend/assets/icon.png (1024×1024) then: npx @capacitor/assets generate
-cd android && ./gradlew assembleDebug       # → app/build/outputs/apk/debug/app-debug.apk
+# network_security_config.xml already created at:
+#   frontend/android/app/src/main/res/xml/network_security_config.xml
+# add frontend/assets/icon.png (1024×1024) then:
+npx @capacitor/assets generate
+cd android && ./gradlew assembleDebug
+# APK → android/app/build/outputs/apk/debug/app-debug.apk
 ```
-Debug-signed APK is sufficient for personal sideloading.
+Debug-signed APK is sufficient for personal sideloading (enable "Install unknown apps" once).
+
+**Web deployment (TrueNAS Docker):**
+nginx does NOT proxy `/api` — browser calls backend directly. Must set:
+```
+NEXT_PUBLIC_API_URL=http://192.168.0.16:3000
+ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost
+```
+in the `.env` file on TrueNAS before `docker compose up`.
 
 ## Known Incomplete Areas
 - Android APK not yet built (`frontend/android/` does not exist yet)
