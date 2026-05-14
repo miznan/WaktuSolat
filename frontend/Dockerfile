@@ -4,8 +4,8 @@ WORKDIR /app
 
 ARG NEXT_PUBLIC_API_URL=http://localhost:3000
 
-COPY package.json package-lock.json* ./
-RUN npm ci
+COPY package.json ./
+RUN npm install
 
 COPY src/ ./src/
 COPY public/ ./public/
