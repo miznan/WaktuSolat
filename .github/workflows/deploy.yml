@@ -70,6 +70,8 @@ jobs:
           port: 22
           script: |
             cd /mnt/tank/configs/waktusolat/WaktuSolat
+            git fetch origin main
+            git reset --hard origin/main
             docker compose pull backend frontend
             docker compose up -d --no-build --remove-orphans
             docker image prune -f
