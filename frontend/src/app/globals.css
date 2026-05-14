@@ -13,8 +13,8 @@
   --color-gold-dim: #7a5c1a;
   --color-green:    #16a34a;
 
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-sans: 'Inter', sans-serif;
+  --font-mono: var(--font-geist), 'Geist', sans-serif;
+  --font-sans: var(--font-geist), 'Geist', sans-serif;
 
   --animate-slide-in: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
