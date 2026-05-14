@@ -12,7 +12,7 @@ All frontend phases ✅ complete on branch `claude/implement-todo-item-w6Puz`:
 - Responsive layout — mobile single-column / desktop two-column with month sidebar
 - Backend location route wired to `getZoneFromCoordinates` (no longer hardcoded WLY01)
 
-**Remaining:** Phase 5 (Android APK) + Phase 6 quick wins (PWA manifest, focus rings).
+**Remaining:** APK final compile (local machine with Android SDK) — all code is committed.
 
 ## Commands
 
@@ -150,6 +150,13 @@ Run: `npx playwright test`
 - Snapshot tests (break on every style change)
 - Mocking the backend API (integration against real SQLite is more useful)
 
+## Deployment Workflow
+
+When any meaningful code change is committed and pushed, ask the user:
+> "Ready to merge to main? I can create a PR now."
+
+Create the PR only when the user confirms. Always merge feature branches → `main` via PR (never push directly to main).
+
 ## Coding Rules
 - ESM imports with `.js` extension in backend (`"type": "module"`)
 - No `any` types
@@ -195,8 +202,6 @@ ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost
 in the `.env` file on TrueNAS before `docker compose up`.
 
 ## Known Incomplete Areas
-- Android APK not yet built (`frontend/android/` does not exist yet)
+- APK not yet compiled — `frontend/android/` is committed; run `./gradlew assembleDebug` locally with Android SDK
 - No tests wired up (Vitest + Playwright stack chosen, not installed)
-- PWA manifest (`frontend/public/manifest.json`) not created yet
-- Focus rings missing on `PrayerRow` and `DayTabs` (keyboard nav / a11y)
 - GPS auto-detect (`detectLocation`) works but requires Capacitor Geolocation plugin on native; browser fallback untested
