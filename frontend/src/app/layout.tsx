@@ -13,7 +13,13 @@ const geist = Geist({
 
 export const metadata: Metadata = {
   title: 'WaktuSolat',
-  description: 'Malaysian prayer times',
+  description: 'Malaysian prayer times — accurate JAKIM data',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'WaktuSolat',
+  },
 };
 
 const noFlashScript = `

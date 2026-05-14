@@ -14,7 +14,7 @@ export function PrayerRow({ englishLabel, arabic, time, status, isLast }: Props)
   return (
     <div
       className={cn(
-        'relative flex items-center px-4 py-3.5 transition-colors',
+        'relative flex items-center px-4 py-3.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-[-2px]',
         !isLast && 'border-b border-border',
         status === 'active' && 'bg-[rgba(212,168,83,0.05)]'
       )}
