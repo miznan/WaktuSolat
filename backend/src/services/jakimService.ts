@@ -17,6 +17,24 @@ const ZONE_BOUNDS: [number, number, number, number, string][] = [
   [0.78, 5.05, 109.45, 115.95, 'SWK08'], // Sarawak
 ];
 
+export const ZONE_META: Record<string, { state: string; name: string }> = {
+  WLY01: { state: 'Wilayah Persekutuan', name: 'Kuala Lumpur & Putrajaya' },
+  WLY02: { state: 'Wilayah Persekutuan', name: 'Labuan' },
+  PRL01: { state: 'Perlis', name: 'Perlis' },
+  KDH01: { state: 'Kedah', name: 'Kedah' },
+  PNG01: { state: 'Pulau Pinang', name: 'Pulau Pinang' },
+  PRK02: { state: 'Perak', name: 'Perak' },
+  SGR01: { state: 'Selangor', name: 'Selangor' },
+  NGS01: { state: 'Negeri Sembilan', name: 'Negeri Sembilan' },
+  MLK01: { state: 'Melaka', name: 'Melaka' },
+  JHR02: { state: 'Johor', name: 'Johor' },
+  PHG02: { state: 'Pahang', name: 'Pahang' },
+  TRG01: { state: 'Terengganu', name: 'Terengganu' },
+  KTN01: { state: 'Kelantan', name: 'Kelantan' },
+  SBH05: { state: 'Sabah', name: 'Sabah' },
+  SWK08: { state: 'Sarawak', name: 'Sarawak' },
+};
+
 export const getZoneFromCoordinates = (latitude: number, longitude: number): string => {
   if (isNaN(latitude) || isNaN(longitude)) return 'WLY01';
 
