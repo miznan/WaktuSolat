@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { getZoneFromCoordinates, ZONE_META } from '../services/jakimService.js';
 
 const router = Router();
 
@@ -15,19 +16,26 @@ router.post('/resolve-zone', async (req: Request<{}, {}, ReverseGeocodeBody>, re
   try {
     const { lat, lng } = req.body;
 
-    if (!lat || !lng) {
+    if (lat === undefined || lat === null || lng === undefined || lng === null) {
       res.status(400).json({ error: 'Latitude and longitude required' });
       return;
     }
 
-    // Placeholder for reverse geocoding
-    // In production, use a service like Nominatim or Google Maps API
-    const locationName = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+
+    if (isNaN(latNum) || isNaN(lngNum)) {
+      res.status(400).json({ error: 'Latitude and longitude must be numbers' });
+      return;
+    }
+
+    const zone = getZoneFromCoordinates(latNum, lngNum);
+    const meta = ZONE_META[zone] ?? { state: 'Unknown', name: zone };
 
     res.json({
-      zone: 'WLY01',
-      state: 'Wilayah Persekutuan',
-      location: locationName,
+      zone,
+      state: meta.state,
+      location: meta.name,
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);

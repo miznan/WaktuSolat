@@ -32,7 +32,7 @@ export function DayTabs({ selected, onChange }: Props) {
         <button
           key={offset}
           onClick={() => onChange(offset)}
-          className={`flex-shrink-0 rounded-sm border px-3.5 py-1 text-[11px] font-medium transition-all ${
+          className={`flex-shrink-0 rounded-sm border px-3.5 py-1 text-[11px] font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
             selected === offset
               ? 'border-gold bg-[rgba(212,168,83,0.06)] text-gold'
               : 'border-border text-muted hover:border-[#333] hover:text-[#888]'

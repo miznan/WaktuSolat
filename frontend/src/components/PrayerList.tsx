@@ -13,15 +13,20 @@ const META: Record<PrayerName, { en: string; arabic: string }> = {
   isha:    { en: 'Isha',    arabic: 'العشاء · Isyak' },
 };
 
-export function PrayerList({ times, now }: { times: DayPrayerTimes | null; now: Date }) {
+export function PrayerList({ times, now, dayOffset = 0 }: { times: DayPrayerTimes | null; now: Date; dayOffset?: number }) {
   if (!times) return null;
-  const next = computeNextPrayer(times, now);
+  const next = dayOffset === 0 ? computeNextPrayer(times, now) : null;
   return (
     <div className="relative z-[1] mx-5 mt-4 overflow-hidden rounded border border-border">
       {ORDER.map((name, i) => {
         let status: 'past' | 'active' | 'future' = 'future';
-        if (next?.name === name) status = 'active';
-        else if (
+        if (dayOffset < 0) {
+          status = 'past';
+        } else if (dayOffset > 0) {
+          status = 'future';
+        } else if (next?.name === name) {
+          status = 'active';
+        } else if (
           times[name] &&
           (next ? ORDER.indexOf(next.name) > i : true)
         ) {

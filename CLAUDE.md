@@ -2,11 +2,17 @@
 
 Guidance for Claude Code (claude.ai/code) working in this repo.
 
-## Active Plan
+## Current State (as of May 2026)
 
-**Current:** `plans/ui-redesign-manual-geolocation.md` — UI rewrite to match `plans/UI sample/design-sample.html` (dark luxury mono + gold) + manual geolocation button (default WLY01, no auto-prompt). 11 phases, theme-first then geolocation. Read plan for full phase breakdown.
+All frontend phases ✅ complete on branch `claude/implement-todo-item-w6Puz`:
+- Light/dark theme with system-preference detection + toggle
+- Day tabs (yesterday → +3 days) working — fetch month data, correct row status
+- Zone picker — chip + modal, 54 JAKIM zones grouped by 14 states, localStorage-persisted
+- Geist Sans as body font
+- Responsive layout — mobile single-column / desktop two-column with month sidebar
+- Backend location route wired to `getZoneFromCoordinates` (no longer hardcoded WLY01)
 
-**Previous:** `plans/frontend-rewrite-nextjs-capacitor.md` — Next.js 16 + Tailwind v4 + Capacitor scaffold (Steps 0–8 ✅). Backend migrated from Firebase → SQLite (better-sqlite3). Old Expo `frontend/` deleted. Android SDK required for Step 7 verification (`npx cap open android`).
+**Remaining:** APK final compile (local machine with Android SDK) — all code is committed.
 
 ## Commands
 
@@ -14,22 +20,21 @@ Guidance for Claude Code (claude.ai/code) working in this repo.
 ```bash
 cd backend
 npm run dev        # tsx watch (hot reload)
-npm run dev:simple # tsx single run
 npm run build      # tsc compile to dist/
 npm start          # run compiled dist/index.js
-npm test           # jest
+npm test           # vitest (once wired up)
 ```
 
-### Frontend (Next.js / Capacitor)
+### Frontend (Next.js 16 / Capacitor)
 ```bash
 cd frontend
 npm run dev          # next dev (port 3001)
-npm run build        # static export to out/
+npm run build        # static export → out/
 npx cap sync android # sync to Android project
-npx cap open android # open in Android Studio
+npx cap open android # open in Android Studio (needs local Android SDK)
 ```
 
-### Docker (planned, Step 0/1)
+### Docker
 ```bash
 docker compose up -d --build
 ```
@@ -38,95 +43,165 @@ docker compose up -d --build
 
 **Backend** — copy `backend/.env.example` → `backend/.env`:
 - `DB_PATH` — SQLite file path (default `./data/waktusolat.db`)
-- `ALLOWED_ORIGINS` — comma-separated CORS origins
+- `ALLOWED_ORIGINS` — comma-separated CORS origins; include `capacitor://localhost` for APK
 - `PORT` — default 3000
+- `ALERT_WEBHOOK_URL` — optional webhook for cron seed alerts
 
-**Frontend (`frontend/`)** — `.env.local` / `.env.production`:
-- `NEXT_PUBLIC_API_URL` — backend URL (`http://localhost:3000` dev, LAN IP in prod)
+**Frontend** — `.env.local` (dev) / `.env.production`:
+- `NEXT_PUBLIC_API_URL` — backend URL (`http://localhost:3000` dev, LAN IP for APK build)
 
 ## Architecture
 
 ### Overview
-Monorepo. Backend Express+TS proxies JAKIM e-Solat API, caches in SQLite (`prayer_calendar` table), seeds all zones on boot, monthly cron refresh. Frontend Next.js static-exported, wrapped to Android via Capacitor v6. Zone code is sole cache key — never lat/lng.
+Monorepo. Backend Express+TS proxies JAKIM e-Solat API, caches in SQLite
+(`prayer_calendar` table), seeds all 54 zones on boot, monthly cron refresh.
+Frontend Next.js static-exported, wrapped to Android via Capacitor v8.
+Zone code is the sole cache key — never lat/lng.
 
 ### Request Flow
 ```
 Frontend (Next.js / Capacitor)
   → localStorage cache (TTL: today 6h, month 24h, zone 7d)
-  → GET /api/prayer-times/today?zone=SGR01
+  → GET /api/prayer-times/today?zone=SGR01          (dayOffset=0)
+  → GET /api/prayer-times?zone=SGR01&year=&month=   (dayOffset≠0, month cached)
       → SQLite cache (prayer_calendar)
       → JAKIM e-Solat API on miss
 ```
 
 ### Backend (`backend/src/`)
-- `index.ts` — Express app, CORS, route mounting, calls `seedAllZonesIfEmpty()` + `scheduleMonthlyRefresh()` on boot
-- `routes/prayerTimes.ts` — `/today`, `/`, `/refresh`
-- `routes/location.ts` — `/resolve-zone` (stub returning WLY01 until real geo lookup lands)
-- `services/jakimService.ts` — JAKIM API client + zone mapping
-- `services/calendarService.ts` — SQLite seed + monthly refresh cron
-- `services/db.ts` — better-sqlite3 init, schema, prepared statements
-- `services/firebase.ts` — **DEPRECATED**, do not extend; SQLite is source of truth
+| File | Purpose |
+|---|---|
+| `index.ts` | Express app, CORS, route mounting, boot seed + monthly cron |
+| `routes/prayerTimes.ts` | `/today`, `/`, `/refresh` |
+| `routes/location.ts` | `/resolve-zone` — real bounding-box lookup via `getZoneFromCoordinates` |
+| `services/jakimClient.ts` | JAKIM e-Solat API client, response parser, ZONE_META |
+| `services/jakimService.ts` | `getZoneFromCoordinates` (15-zone bounding boxes) + `ZONE_META` export |
+| `services/calendarService.ts` | SQLite seed, monthly cron, `ALL_ZONES` (54 zones) |
+| `services/db.ts` | better-sqlite3 init, schema, prepared statements, `seed_log` table |
+| `services/alertService.ts` | Webhook alerts on cron seed completion |
 
 ### Frontend (`frontend/src/`)
-- `app/layout.tsx`, `app/page.tsx`, `app/globals.css` — Next.js App Router with theme script, Tailwind v4 @theme config
-- `lib/cache.ts` — localStorage cache helper with TTL constants (6h today, 24h month, 7d zone)
-- `lib/cn.ts` — `clsx` + `tailwind-merge` for class merging
-- `lib/theme.ts` — dark mode toggle with localStorage persistence
-- `types/index.ts` — `DayPrayerTimes`, `TodayResponse`, `MonthResponse`, `ZoneResolution`, `LocationCoords`, `PrayerName`
-- `services/apiClient.ts`, `prayerTimeService.ts`, `locationService.ts` — Capacitor + axios integration
-- `components/PrayerCard.tsx`, `LocationHeader.tsx`, `LoadingSpinner.tsx`, `ErrorBanner.tsx`, `BottomNav.tsx`
-- `hooks/useLocation.ts`, `usePrayerTimes.ts` — custom hooks for geolocation + prayer times
-- `app/settings/page.tsx` — dark mode toggle + cache clear button
-- `capacitor.config.ts` — Capacitor config for Android wrap
-- `android/` — generated Capacitor Android platform (geolocation plugin + manifest permissions)
+| Path | Purpose |
+|---|---|
+| `app/layout.tsx` | Geist font, no-flash theme script, TopNav + Shell + BottomNav |
+| `app/page.tsx` | Home — two-column desktop grid; left: prayer view, right: month sidebar |
+| `app/globals.css` | Tailwind v4 `@theme` tokens; `:root` = light, `html.dark` = dark overrides |
+| `app/settings/page.tsx` | Appearance (light/dark), Location (zone reset + GPS detect), Cache clear |
+| `components/Shell.tsx` | Responsive container (`max-w-md` → `max-w-6xl`) |
+| `components/LocationHeader.tsx` | Location name + ZonePicker chip + ThemeToggle |
+| `components/ZonePicker.tsx` | Chip trigger → modal with 14 states × zones, saves to localStorage |
+| `components/TopNav.tsx` | Horizontal nav — desktop only (`lg:flex`) |
+| `components/BottomNav.tsx` | Fixed bottom nav — mobile/tablet only (`lg:hidden`) |
+| `components/DayTabs.tsx` | Yesterday → +3 days offset selector |
+| `components/NextPrayerHero.tsx` | Live countdown card — today only (hidden when dayOffset≠0) |
+| `components/PrayerList.tsx` | 7-row prayer list; row status driven by `dayOffset` |
+| `components/ThemeToggle.tsx` | Sun/moon icon button; calls `useTheme().toggle()` |
+| `components/DateStrip.tsx` | Gregorian + Hijri date for selected day |
+| `hooks/usePrayerTimes.ts` | Fetches today (`fetchTodayTimes`) or month slice (`fetchMonthTimes`) by `dayOffset` |
+| `hooks/usePrayerMonth.ts` | Fetches current month for desktop sidebar calendar |
+| `hooks/useLocation.ts` | localStorage-first zone; `setZone()`, `resetZone()`, `detectLocation()` (GPS optional) |
+| `lib/theme.ts` | `getTheme()`, `setTheme()`, `useTheme()` hook |
+| `lib/zones.ts` | `ZONES_BY_STATE` — all 54 JAKIM zones grouped by 14 Malaysian states |
+| `lib/cache.ts` | localStorage cache helper, TTL constants |
+| `lib/nextPrayer.ts` | `computeNextPrayer()`, `formatCountdown()`, `progressPercent()` |
+| `lib/hijri.ts` | Hijri + Gregorian date formatters |
+| `services/prayerTimeService.ts` | `fetchTodayTimes`, `fetchMonthTimes`, `checkApiHealth` |
+| `services/locationService.ts` | `getCurrentLocation()` (Capacitor GPS), `resolveZone()` (backend call) |
+| `capacitor.config.ts` | appId `com.waktusolat.app`, webDir `out`, androidScheme `https` |
 
 ### API Contract (locked)
 ```
-GET  /api/health                                              → { status, timestamp }
+GET  /api/health                                              → { status, timestamp, lastSeed }
 POST /api/location/resolve-zone   { lat, lng }                → { zone, state, location }
 GET  /api/prayer-times/today      ?zone=SGR01                 → { zone, date, imsak…, source }
 GET  /api/prayer-times            ?zone=SGR01&year=&month=    → { zone, year, month, days[] }
 POST /api/prayer-times/refresh    { zone, year, month }       → { ok }
-POST /api/admin/seed-calendar     { year, month }             → { ok, seeded }
 ```
 
-## Coding Rules (frontend rewrite)
-- ESM imports with `.js` extension (project is `"type": "module"`)
+## Testing Architecture
+
+**Not yet wired up** — to be added. Stack decision:
+
+### Unit + Component tests → **Vitest + React Testing Library**
+Install: `cd frontend && npm i -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/user-event`
+
+High-value targets (pure functions, no network):
+- `lib/nextPrayer.ts` — `computeNextPrayer`, `formatCountdown`, `progressPercent`
+- `lib/zones.ts` — `findZoneEntry`, all 54 zones present, no duplicate zone codes
+- `backend/src/services/jakimService.ts` — `getZoneFromCoordinates` bounding boxes
+
+Component targets:
+- `PrayerList` with `dayOffset` -1/0/+1 → correct past/active/future row status
+- `ZonePicker` — open modal, pick state, pick zone, confirm callback fires with correct ZoneResolution
+
+### E2E / Regression → **Playwright**
+Install: `cd frontend && npm i -D @playwright/test && npx playwright install chromium`
+
+Golden path tests:
+- Load `/` → 7 prayer rows render → zone chip shows WLY01
+- Click Tomorrow tab → all rows `future` status, DateStrip shows tomorrow
+- Click zone chip → modal opens → pick Selangor → SGR01 → times reload → localStorage updated
+- Click theme toggle → `html.dark` added/removed → persists on page reload
+
+Config file: `frontend/playwright.config.ts`, tests in `frontend/e2e/`.
+Run: `npx playwright test`
+
+### What to skip
+- Snapshot tests (break on every style change)
+- Mocking the backend API (integration against real SQLite is more useful)
+
+## Deployment Workflow
+
+When any meaningful code change is committed and pushed, ask the user:
+> "Ready to merge to main? I can create a PR now."
+
+Create the PR only when the user confirms. Always merge feature branches → `main` via PR (never push directly to main).
+
+## Coding Rules
+- ESM imports with `.js` extension in backend (`"type": "module"`)
 - No `any` types
 - No `console.log` in production frontend code
 - Tailwind v4 — config via `@theme` in `globals.css`, no `tailwind.config.ts`
 - Zone code is sole cache key — never lat/lng
+- Light mode is default (`:root`); dark overrides in `html.dark`
+- `usePrayerTimes(zone, dayOffset)` — always pass dayOffset, even if 0
 
-## File Ownership (avoid conflicts)
+## APK Build (Phase 5)
 
-To prevent overwrites when multiple agents/teammates work in parallel, each owner has exclusive **write** access to their globs. Read across is fine; **writes outside your zone require explicit handoff**.
+**Environment:**
+- NAS LAN IP: `192.168.0.16`
+- Backend port: `3000`, Frontend (web) port: `8080`
+- JDK 17 ✅ installed on local machine
+- Android SDK ✅ installed on local machine (`ANDROID_HOME` must be exported)
 
-> Note: this repo's actual layout is `backend/src/` and `frontend-web/src/`, not `/src/api/` or `/src/frontend/`. The ownership map below adapts the requested taxonomy to the real paths.
+**env files:**
+- `frontend/.env.production` → `NEXT_PUBLIC_API_URL=http://192.168.0.16:3000`
+- `backend/.env` (production) → `ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost`
+- Docker `.env` at repo root → `NEXT_PUBLIC_API_URL`, `ALLOWED_ORIGINS`, `DB_VOLUME_PATH`
 
-| Agent / Owner | Owns (write) | Notes |
-|---|---|---|
-| **Frontend agent** | `frontend-web/src/**`, `frontend-web/public/**`, `frontend-web/*.config.*`, `frontend-web/*.css`, `frontend/**` (legacy until deletion) | UI, hooks, components, pages, Tailwind theme, Capacitor wrap |
-| **Backend agent** | `backend/src/index.ts`, `backend/src/routes/**`, `backend/src/services/jakimService.ts`, `backend/src/services/calendarService.ts` (logic only), `backend/tsconfig.json` | Express routes, JAKIM client, cron, controllers |
-| **Database agent** | `backend/src/services/db.ts`, `backend/src/services/calendarService.ts` (schema/seed only), `data/**`, future `migrations/**` / `prisma/**` | Schema, seeds, prepared statements, SQLite file |
-| **Tester agent** | `backend/src/**/*.test.ts`, `frontend-web/src/**/*.test.{ts,tsx}`, future `tests/**`, `e2e/**`, `__mocks__/**`, `jest.config.*`, `playwright.config.*` | Unit, integration, E2E only |
-| **DevOps agent** | `Dockerfile`, `backend/Dockerfile`, `frontend-web/Dockerfile`, `frontend-web/nginx.conf`, `docker-compose.yml`, `.github/workflows/**`, `.dockerignore`, `.gitignore` | Containers, CI/CD |
-| **Docs agent** | `README.md`, `docs/**`, `plans/**`, `CLAUDE.md` (this file), root `*.md` | All markdown |
-| **Shared (lock required)** | `package.json`, `package-lock.json`, `backend/package.json`, `frontend-web/package.json`, `.env.example` files | Coordinate before edit; one writer at a time |
+**Steps (run on local machine with Android SDK):**
+```bash
+cd frontend
+npx cap add android                         # one-time: generates android/
+npm run build:android                       # next build && cap sync android
+# network_security_config.xml already created at:
+#   frontend/android/app/src/main/res/xml/network_security_config.xml
+# add frontend/assets/icon.png (1024×1024) then:
+npx @capacitor/assets generate
+cd android && ./gradlew assembleDebug
+# APK → android/app/build/outputs/apk/debug/app-debug.apk
+```
+Debug-signed APK is sufficient for personal sideloading (enable "Install unknown apps" once).
 
-### Conflict rules
-1. **Single writer per file.** If a file sits in another owner's zone and you need a change, request handoff in chat before editing.
-2. **Schema changes are backend-blocking.** Database agent ships `db.ts` migration first → backend agent updates routes/services → frontend agent updates types last.
-3. **Type contracts** in `frontend-web/src/types/index.ts` mirror backend response shapes. Backend agent owns shape changes, frontend agent owns the mirror update.
-4. **Cross-cutting refactors** (rename, move): pause, post intent, get ack from affected owners.
-5. **Lockfiles** (`package-lock.json`): only the agent installing the dep edits; commit separately from feature work.
-6. **Generated files** (`dist/`, `out/`, `.next/`, `node_modules/`, `*.tsbuildinfo`): never hand-edit, never commit.
-7. **Default on ambiguity:** if a file matches no glob, ask before writing — prefer the closest matching owner.
+**Web deployment (TrueNAS Docker):**
+nginx does NOT proxy `/api` — browser calls backend directly. Must set:
+```
+NEXT_PUBLIC_API_URL=http://192.168.0.16:3000
+ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost
+```
+in the `.env` file on TrueNAS before `docker compose up`.
 
 ## Known Incomplete Areas
-- `getZoneFromCoordinates` returns hardcoded `'WP'`/`WLY01` — real geospatial lookup pending
-- `routes/location.ts` `/resolve-zone` is a stub
-- `frontend-web/` missing services, components, hooks, settings page, Capacitor config (Steps 3–7)
-- No Dockerfiles or `docker-compose.yml` yet (Step 0.2 / 1.7)
-- Backend has stale `.js` files alongside `.ts` — delete in Step 8.5
-- Old Expo `frontend/` still in tree — delete in Step 8.2
-- No tests despite jest configured (target ≥80% coverage per global rules)
+- APK not yet compiled — `frontend/android/` is committed; run `./gradlew assembleDebug` locally with Android SDK
+- No tests wired up (Vitest + Playwright stack chosen, not installed)
+- GPS auto-detect (`detectLocation`) works but requires Capacitor Geolocation plugin on native; browser fallback untested

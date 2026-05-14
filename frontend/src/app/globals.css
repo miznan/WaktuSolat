@@ -1,21 +1,36 @@
 @import "tailwindcss";
 
+/* Light (default) — warm paper */
 @theme {
-  --color-bg:        #080808;
-  --color-bg2:       #111111;
-  --color-bg3:       #1a1a1a;
-  --color-border:    #222222;
-  --color-text:      #e8e8e8;
-  --color-muted:     #555555;
-  --color-faint:     #2a2a2a;
-  --color-gold:      #d4a853;
-  --color-gold-dim:  #8a6a2a;
-  --color-green:     #4ade80;
+  --color-bg:       #fafaf7;
+  --color-bg2:      #ffffff;
+  --color-bg3:      #f3efe6;
+  --color-border:   #e5dfd1;
+  --color-text:     #1a1a1a;
+  --color-muted:    #6b6b6b;
+  --color-faint:    #ece8e0;
+  --color-gold:     #a07a2a;
+  --color-gold-dim: #7a5c1a;
+  --color-green:    #16a34a;
 
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-sans: 'Inter', sans-serif;
+  --font-mono: var(--font-geist), 'Geist', sans-serif;
+  --font-sans: var(--font-geist), 'Geist', sans-serif;
 
   --animate-slide-in: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark overrides */
+html.dark {
+  --color-bg:       #080808;
+  --color-bg2:      #111111;
+  --color-bg3:      #1a1a1a;
+  --color-border:   #222222;
+  --color-text:     #e8e8e8;
+  --color-muted:    #555555;
+  --color-faint:    #2a2a2a;
+  --color-gold:     #d4a853;
+  --color-gold-dim: #8a6a2a;
+  --color-green:    #4ade80;
 }
 
 @keyframes slide-in {
@@ -30,14 +45,15 @@ body {
   font-family: var(--font-mono);
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Scanline overlay */
-body::after {
+/* Scanline overlay — dark mode only */
+html.dark body::after {
   content: '';
   position: fixed;
   top: 0; left: 50%; transform: translateX(-50%);
-  width: 390px;
+  width: 100%;
   height: 100vh;
   background: repeating-linear-gradient(
     0deg,
@@ -46,4 +62,9 @@ body::after {
   );
   pointer-events: none;
   z-index: 999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
