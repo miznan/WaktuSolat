@@ -1,36 +1,129 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WaktuSolat — Frontend
 
-## Getting Started
+Next.js 16 static-export app wrapped to Android via Capacitor v8.
 
-First, run the development server:
+---
+
+## Development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev        # starts on http://localhost:3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Building the Android APK
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites (install once on your machine)
 
-## Learn More
+| Tool | Where to get |
+|---|---|
+| Node.js 18+ | https://nodejs.org |
+| JDK 17 | https://adoptium.net |
+| Android SDK | Android Studio → SDK Manager, or `cmdline-tools` standalone |
+| `ANDROID_HOME` env var | Must point to your Android SDK folder |
 
-To learn more about Next.js, take a look at the following resources:
+Android SDK packages needed (install via `sdkmanager`):
+- `platform-tools`
+- `platforms;android-34`
+- `build-tools;34.0.0`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Step 1 — Create `.env.production`
 
-## Deploy on Vercel
+Create the file `frontend/.env.production` (gitignored, create manually):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+NEXT_PUBLIC_API_URL=http://192.168.0.16:3000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> This bakes the backend LAN IP into the static bundle. The APK uses this to call your home NAS backend.
+
+---
+
+### Step 2 — Build the Next.js static export
+
+```bash
+# from the frontend/ folder
+npm install
+npm run build
+```
+
+This produces the `out/` folder (the static site).
+
+---
+
+### Step 3 — Sync to the Android project
+
+```bash
+npx cap sync android
+```
+
+This copies `out/` into the Android WebView assets.
+
+---
+
+### Step 4 — Compile the APK
+
+**Windows:**
+```bat
+cd android
+gradlew.bat assembleDebug
+```
+
+**macOS / Linux:**
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The APK will be at:
+```
+frontend/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+### Step 5 — Install on your phone
+
+1. Copy the APK to your phone (USB, email, cloud share — any method)
+2. On the phone, go to **Settings → Install unknown apps** and allow your file manager
+3. Open the APK file → Install
+4. Open WaktuSolat — make sure your phone is on the same WiFi as the NAS
+
+> A "unknown developer" warning is normal for a debug-signed APK. This is fine for personal use.
+
+---
+
+### Rebuilding after code changes
+
+Every time you change frontend code and want a fresh APK:
+
+```bash
+npm run build
+npx cap sync android
+cd android && gradlew.bat assembleDebug   # or ./gradlew on Mac/Linux
+```
+
+---
+
+## Backend setup (NAS)
+
+The app calls the backend directly from the phone — nginx does **not** proxy `/api`.
+
+In your NAS `backend/.env`, set:
+```
+ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost
+```
+
+Then restart the backend container:
+```bash
+docker compose up -d --build
+```
+
+---
+
+## Web (browser) access
+
+Visit `http://192.168.0.16:8080` on any device on your home network. No install needed.
