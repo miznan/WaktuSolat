@@ -1,5 +1,5 @@
 node_modules/
-/package-lock.json
+**/package-lock.json
 
 # Environment — never commit secrets
 .env
@@ -14,7 +14,7 @@ out/
 build/
 .next/
 
-# Capacitor / Android — commit platform source, ignore build outputs
+# Capacitor / Android — commit platform source, ignore build outputs and generated files
 ios/
 **/android/app/build/
 **/android/.gradle/
@@ -22,6 +22,9 @@ ios/
 **/.gradle/
 *.apk
 *.aab
+*.jar
+**/android/app/capacitor.build.gradle
+**/android/capacitor.settings.gradle
 
 # Expo (old frontend)
 .expo/
