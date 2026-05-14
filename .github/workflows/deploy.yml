@@ -59,9 +59,7 @@ jobs:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+          authkey: ${{ secrets.TS_AUTHKEY }}
 
       - name: Deploy to TrueNAS via SSH
         uses: appleboy/ssh-action@v1
@@ -71,7 +69,7 @@ jobs:
           key: ${{ secrets.TRUENAS_SSH_KEY }}
           port: 22
           script: |
-            cd /mnt/pool/apps/waktusolat
+            cd /mnt/tank/configs/waktusolat/WaktuSolat
             docker compose pull backend frontend
             docker compose up -d --no-build --remove-orphans
             docker image prune -f
