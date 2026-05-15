@@ -62,7 +62,7 @@ export function ZonePicker({ zone, onChange }: Props) {
       {/* Modal backdrop + dialog */}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
           onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
           role="dialog"
           aria-modal="true"
@@ -70,7 +70,7 @@ export function ZonePicker({ zone, onChange }: Props) {
         >
           <div
             ref={dialogRef}
-            className="w-full max-w-sm rounded border border-border bg-bg shadow-2xl"
+            className="w-full max-w-md rounded border border-border bg-bg shadow-2xl lg:max-w-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -85,9 +85,9 @@ export function ZonePicker({ zone, onChange }: Props) {
             </div>
 
             {/* Two-column body */}
-            <div className="flex" style={{ height: '360px' }}>
+            <div className="flex" style={{ height: '420px' }}>
               {/* State list */}
-              <div className="w-2/5 overflow-y-auto border-r border-border">
+              <div className="w-44 overflow-y-auto border-r border-border">
                 {ORDERED_STATES.map(state => (
                   <button
                     key={state}

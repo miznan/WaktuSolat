@@ -9,6 +9,8 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { useLocation } from '../hooks/useLocation';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { usePrayerMonth } from '../hooks/usePrayerMonth';
+import { SunArcCard } from '../components/SunArcCard';
+import { HijriInfoCard } from '../components/HijriInfoCard';
 
 export default function HomePage() {
   const loc = useLocation();
@@ -52,12 +54,21 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* Right column — desktop only month calendar */}
+      {/* Right column — desktop only month calendar + info cards */}
       <aside className="hidden border-l border-border lg:block">
-        <div className="sticky top-0 p-6">
-          <p className="mb-4 text-[10px] uppercase tracking-widest text-muted">
-            {today.toLocaleString('en-MY', { month: 'long', year: 'numeric' })}
-          </p>
+        <div className="sticky top-0 max-h-screen space-y-4 overflow-y-auto p-6">
+          <div>
+            <p className="mb-1 text-[10px] uppercase tracking-widest text-muted">
+              {today.toLocaleString('en-MY', { month: 'long', year: 'numeric' })}
+            </p>
+            {month.days.length > 0 && (
+              <div className="mb-1 flex items-center gap-3 px-3 pb-0.5 text-[9px] uppercase tracking-widest text-muted">
+                <span className="w-6 text-right">Day</span>
+                <span className="w-6">&nbsp;</span>
+                <span className="ml-auto">Fajr</span>
+                <span>Maghrib</span>
+              </div>
+            )}
           {month.days.length > 0 ? (
             <div className="space-y-0.5">
               {month.days.map(day => {
@@ -90,6 +101,9 @@ export default function HomePage() {
           ) : (
             <p className="text-sm text-muted">Loading calendar…</p>
           )}
+          </div>
+          {pt.times && <SunArcCard times={pt.times} now={now} />}
+          <HijriInfoCard date={now} />
         </div>
       </aside>
     </div>
