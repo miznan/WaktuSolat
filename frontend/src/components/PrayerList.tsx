@@ -1,19 +1,22 @@
+'use client';
 import type { DayPrayerTimes, PrayerName } from '../types/index';
 import { PrayerRow } from './PrayerRow';
 import { computeNextPrayer } from '../lib/nextPrayer';
+import { useT } from '../lib/locale';
 
 const ORDER: PrayerName[] = ['imsak', 'fajr', 'syuruk', 'dhuhr', 'asr', 'maghrib', 'isha'];
-const META: Record<PrayerName, { en: string; arabic: string }> = {
-  imsak:   { en: 'Imsak',   arabic: 'إمساك' },
-  fajr:    { en: 'Fajr',    arabic: 'الفجر · Subuh' },
-  syuruk:  { en: 'Syuruk',  arabic: 'الشروق' },
-  dhuhr:   { en: 'Dhuhr',   arabic: 'الظهر · Zohor' },
-  asr:     { en: 'Asr',     arabic: 'العصر · Asar' },
-  maghrib: { en: 'Maghrib', arabic: 'المغرب' },
-  isha:    { en: 'Isha',    arabic: 'العشاء · Isyak' },
+const ARABIC: Record<PrayerName, string> = {
+  imsak:   'إمساك',
+  fajr:    'الفجر',
+  syuruk:  'الشروق',
+  dhuhr:   'الظهر',
+  asr:     'العصر',
+  maghrib: 'المغرب',
+  isha:    'العشاء',
 };
 
 export function PrayerList({ times, now, dayOffset = 0 }: { times: DayPrayerTimes | null; now: Date; dayOffset?: number }) {
+  const { t } = useT();
   if (!times) return null;
   const next = dayOffset === 0 ? computeNextPrayer(times, now) : null;
   return (
@@ -26,18 +29,15 @@ export function PrayerList({ times, now, dayOffset = 0 }: { times: DayPrayerTime
           status = 'future';
         } else if (next?.name === name) {
           status = 'active';
-        } else if (
-          times[name] &&
-          (next ? ORDER.indexOf(next.name) > i : true)
-        ) {
+        } else if (times[name] && (next ? ORDER.indexOf(next.name) > i : true)) {
           status = 'past';
         }
         return (
           <PrayerRow
             key={name}
             name={name}
-            englishLabel={META[name].en}
-            arabic={META[name].arabic}
+            englishLabel={t.prayer[name as keyof typeof t.prayer] ?? name}
+            arabic={ARABIC[name]}
             time={times[name] ?? null}
             status={status}
             isLast={i === ORDER.length - 1}

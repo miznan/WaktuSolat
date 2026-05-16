@@ -70,10 +70,12 @@ export function ZonePicker({ zone, onChange }: Props) {
         >
           <div
             ref={dialogRef}
-            className="w-full max-w-md rounded border border-border bg-bg shadow-2xl lg:max-w-2xl"
+            className="w-full max-w-md rounded border border-border shadow-2xl lg:max-w-2xl"
+            style={{ backgroundColor: 'var(--color-bg)' }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3"
+                 style={{ backgroundColor: 'var(--color-bg)' }}>
               <p className="text-sm font-medium text-text">Select Zone</p>
               <button
                 onClick={() => setOpen(false)}
@@ -85,9 +87,9 @@ export function ZonePicker({ zone, onChange }: Props) {
             </div>
 
             {/* Two-column body */}
-            <div className="flex" style={{ height: '420px' }}>
+            <div className="flex" style={{ height: '420px', backgroundColor: 'var(--color-bg)' }}>
               {/* State list */}
-              <div className="w-44 overflow-y-auto border-r border-border">
+              <div className="w-44 overflow-y-auto border-r border-border" style={{ backgroundColor: 'var(--color-bg)' }}>
                 {ORDERED_STATES.map(state => (
                   <button
                     key={state}
@@ -104,7 +106,7 @@ export function ZonePicker({ zone, onChange }: Props) {
               </div>
 
               {/* Zone list */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto" style={{ backgroundColor: 'var(--color-bg)' }}>
                 {zones.map(entry => {
                   const isActive = zone.zone === entry.zone;
                   return (

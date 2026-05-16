@@ -1,5 +1,6 @@
 'use client';
 import type { DayPrayerTimes } from '../types/index';
+import { useT } from '../lib/locale';
 
 interface Props {
   times: DayPrayerTimes;
@@ -24,6 +25,7 @@ const PRAYER_LABELS: Partial<Record<keyof DayPrayerTimes, string>> = {
 };
 
 export function SunArcCard({ times, now }: Props) {
+  const { t } = useT();
   const syurukMin = toMinutes(times.syuruk);
   const maghribMin = toMinutes(times.maghrib);
 
@@ -46,7 +48,7 @@ export function SunArcCard({ times, now }: Props) {
 
   return (
     <div className="rounded border border-border bg-bg2 p-4">
-      <p className="mb-3 text-[10px] uppercase tracking-widest text-muted">Day arc</p>
+      <p className="mb-3 text-[10px] uppercase tracking-widest text-muted">{t.labels.dayArc}</p>
 
       <svg viewBox="0 0 200 110" className="w-full" aria-hidden="true">
         {/* Background arc */}
