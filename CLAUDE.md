@@ -4,15 +4,20 @@ Guidance for Claude Code (claude.ai/code) working in this repo.
 
 ## Current State (as of May 2026)
 
-All frontend phases ✅ complete on branch `claude/implement-todo-item-w6Puz`:
+All frontend phases ✅ complete and deployed (main branch, PRs #15–19 merged):
 - Light/dark theme with system-preference detection + toggle
-- Day tabs (yesterday → +3 days) working — fetch month data, correct row status
-- Zone picker — chip + modal, 54 JAKIM zones grouped by 14 states, localStorage-persisted
-- Geist Sans as body font
-- Responsive layout — mobile single-column / desktop two-column with month sidebar
-- Backend location route wired to `getZoneFromCoordinates` (no longer hardcoded WLY01)
+- Day tabs (yesterday → +3 days), correct row past/active/future status
+- Zone picker — chip + modal (React portal, fixed dark-mode bg), 54 JAKIM zones, localStorage-persisted
+- Geist Sans body font
+- **Desktop dashboard layout** — left sidebar (nav + Day Arc + Hijri info, w-96) + center prayer view + right calendar
+- Left sidebar: SunArcCard + HijriInfoCard (Arabic month names, Hijri dates on events), Auto Location toggle
+- Right sidebar: 5-column calendar (Fajr/Dhuhr/Asr/Maghrib/Isha), past rows faded, future rows bold
+- **EN / Bahasa Melayu localisation** — all labels, prayer names, events via `lib/i18n.ts` + `LocaleProvider`
+- **Auto Location toggle** — shared React Context (`lib/location.tsx`); GPS fires only on explicit toggle; `isSecureContext` guard with clear HTTPS message for browser HTTP use
+- No-scroll dashboard: `h-screen overflow-hidden` body, columns scroll independently
+- Backend location route wired to `getZoneFromCoordinates`
 
-**Remaining:** APK final compile (local machine with Android SDK) — all code is committed.
+**Remaining:** APK compile on local machine (Android SDK + JDK 17 required).
 
 ## Commands
 
