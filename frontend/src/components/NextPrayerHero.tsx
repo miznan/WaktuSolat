@@ -2,8 +2,10 @@
 import { useState, useEffect } from 'react';
 import type { DayPrayerTimes } from '../types/index';
 import { computeNextPrayer, formatCountdown, progressPercent } from '../lib/nextPrayer';
+import { useT } from '../lib/locale';
 
 export function NextPrayerHero({ times, now }: { times: DayPrayerTimes | null; now: Date }) {
+  const { t } = useT();
   const [countdown, setCountdown] = useState('--');
   const [progress, setProgress] = useState(0);
 
@@ -11,7 +13,6 @@ export function NextPrayerHero({ times, now }: { times: DayPrayerTimes | null; n
     if (!times) return;
     const next = computeNextPrayer(times, now);
     if (!next) return;
-
     setCountdown(formatCountdown(now, next.time));
     setProgress(progressPercent(now, next.prevTime, next.time));
   }, [times, now]);
@@ -20,16 +21,18 @@ export function NextPrayerHero({ times, now }: { times: DayPrayerTimes | null; n
   const next = computeNextPrayer(times, now);
   if (!next) return null;
 
+  const prayerLabel = t.prayer[next.name as keyof typeof t.prayer] ?? next.name;
+
   return (
     <div className="relative z-[1] mx-5 mt-4 overflow-hidden rounded border border-border bg-bg2 p-5">
       <div
         className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent"
         aria-hidden="true"
       />
-      <div className="text-[10px] uppercase tracking-widest text-muted">Next Prayer</div>
+      <div className="text-[10px] uppercase tracking-widest text-muted">{t.labels.nextPrayer}</div>
       <div className="mt-3 flex items-end justify-between">
         <div>
-          <div className="text-[32px] font-bold leading-tight tracking-[-1px] text-gold">{next.name}</div>
+          <div className="text-[32px] font-bold leading-tight tracking-[-1px] text-gold">{prayerLabel}</div>
           <div className="mt-1 text-[13px] text-gold-dim">{next.arabic} · {next.romanized}</div>
         </div>
         <div className="text-right">

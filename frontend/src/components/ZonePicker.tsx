@@ -1,9 +1,11 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import { ZONES_BY_STATE, ORDERED_STATES, findZoneEntry } from '../lib/zones';
 import type { MalaysianState } from '../lib/zones';
 import type { ZoneResolution } from '../types/index';
+import { useT } from '../lib/locale';
 
 interface Props {
   zone: ZoneResolution;
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function ZonePicker({ zone, onChange }: Props) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [selectedState, setSelectedState] = useState<MalaysianState>(() => {
     const found = findZoneEntry(zone.zone);
@@ -59,22 +62,26 @@ export function ZonePicker({ zone, onChange }: Props) {
         <ChevronDown className="h-3 w-3 flex-shrink-0" />
       </button>
 
-      {/* Modal backdrop + dialog */}
-      {open && (
+      {/* Modal — rendered via portal to escape stacking context */}
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
           onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
           role="dialog"
           aria-modal="true"
-          aria-label="Select prayer zone"
+          aria-label={t.labels.selectZone}
         >
           <div
             ref={dialogRef}
-            className="w-full max-w-sm rounded border border-border bg-bg shadow-2xl"
+            className="w-full max-w-md rounded border border-border shadow-2xl lg:max-w-2xl"
+            style={{ backgroundColor: 'var(--color-bg)' }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <p className="text-sm font-medium text-text">Select Zone</p>
+            <div
+              className="flex items-center justify-between border-b border-border px-4 py-3"
+              style={{ backgroundColor: 'var(--color-bg)' }}
+            >
+              <p className="text-sm font-medium text-text">{t.labels.selectZone}</p>
               <button
                 onClick={() => setOpen(false)}
                 className="text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
@@ -85,9 +92,9 @@ export function ZonePicker({ zone, onChange }: Props) {
             </div>
 
             {/* Two-column body */}
-            <div className="flex" style={{ height: '360px' }}>
+            <div className="flex" style={{ height: '420px', backgroundColor: 'var(--color-bg)' }}>
               {/* State list */}
-              <div className="w-2/5 overflow-y-auto border-r border-border">
+              <div className="w-44 overflow-y-auto border-r border-border" style={{ backgroundColor: 'var(--color-bg)' }}>
                 {ORDERED_STATES.map(state => (
                   <button
                     key={state}
@@ -104,7 +111,7 @@ export function ZonePicker({ zone, onChange }: Props) {
               </div>
 
               {/* Zone list */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto" style={{ backgroundColor: 'var(--color-bg)' }}>
                 {zones.map(entry => {
                   const isActive = zone.zone === entry.zone;
                   return (
@@ -127,7 +134,8 @@ export function ZonePicker({ zone, onChange }: Props) {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

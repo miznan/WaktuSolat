@@ -152,10 +152,13 @@ Run: `npx playwright test`
 
 ## Deployment Workflow
 
-When any meaningful code change is committed and pushed, ask the user:
-> "Ready to merge to main? I can create a PR now."
+When any meaningful code change is committed and pushed:
+1. Check whether the previous PR for that branch has already been merged (`mcp__github__pull_request_read` with `method: get`).
+2. If merged → create a **new PR** for the remaining commits.
+3. If still open → the existing PR already includes the new commits (GitHub tracks the branch, not a snapshot).
+4. Always ask the user before creating the PR: "Ready to merge to main? I can create a PR now."
 
-Create the PR only when the user confirms. Always merge feature branches → `main` via PR (never push directly to main).
+Never push directly to `main`. Always go through a PR.
 
 ## Coding Rules
 - ESM imports with `.js` extension in backend (`"type": "module"`)

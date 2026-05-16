@@ -2,9 +2,9 @@ import { Ornament } from './Ornament';
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col bg-bg lg:max-w-6xl">
+    <div className="relative flex-1 overflow-hidden" style={{ backgroundColor: 'var(--color-bg)' }}>
       <Ornament />
-      <main className="relative z-[1] flex-1 pb-20 lg:pb-8">{children}</main>
+      <main className="relative z-[1] h-full">{children}</main>
     </div>
   );
 }
