@@ -4,6 +4,7 @@ import { Shell } from '../components/Shell';
 import { BottomNav } from '../components/BottomNav';
 import { SideNav } from '../components/SideNav';
 import { LocaleProvider } from '../lib/locale';
+import { LocationProvider } from '../lib/location';
 import './globals.css';
 
 const geist = Geist({
@@ -44,11 +45,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex h-screen overflow-hidden">
         <LocaleProvider>
-          <SideNav />
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <Shell>{children}</Shell>
-            <BottomNav />
-          </div>
+          <LocationProvider>
+            <SideNav />
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <Shell>{children}</Shell>
+              <BottomNav />
+            </div>
+          </LocationProvider>
         </LocaleProvider>
       </body>
     </html>
