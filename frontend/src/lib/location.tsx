@@ -39,18 +39,23 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [autoLocation, setAutoLocState] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
 
+  // Hydrate from localStorage — no auto-detect on mount;
+  // the saved zone is used as-is until the user explicitly fires GPS again.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(ZONE_KEY);
       if (raw) setZoneState(JSON.parse(raw) as ZoneResolution);
     } catch {}
     setAutoLocState(localStorage.getItem(AUTO_KEY) === 'true');
-    setHydrated(true);
   }, []);
 
   const detectLocation = useCallback(async () => {
+    // Browser GPS only works in a secure context (HTTPS / localhost / Capacitor).
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setError('GPS requires HTTPS. Use the Capacitor app for auto-location, or access this page over HTTPS.');
+      return;
+    }
     setDetecting(true);
     setError(null);
     try {
@@ -64,12 +69,6 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setDetecting(false);
     }
   }, []);
-
-  // Auto-detect on first mount if the setting was saved
-  useEffect(() => {
-    if (hydrated && autoLocation) void detectLocation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated]);
 
   const setZone = useCallback((z: ZoneResolution) => {
     localStorage.setItem(ZONE_KEY, JSON.stringify(z));

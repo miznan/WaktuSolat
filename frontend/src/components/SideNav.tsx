@@ -32,7 +32,7 @@ export function SideNav() {
 
   return (
     <nav
-      className="hidden lg:flex lg:flex-col lg:w-64 lg:flex-none lg:border-r lg:border-border"
+      className="hidden lg:flex lg:flex-col lg:w-96 lg:flex-none lg:border-r lg:border-border"
       style={{ backgroundColor: 'var(--color-bg)' }}
     >
       {/* Logo */}
