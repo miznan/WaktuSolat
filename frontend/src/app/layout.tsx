@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import { Shell } from '../components/Shell';
 import { BottomNav } from '../components/BottomNav';
-import { TopNav } from '../components/TopNav';
+import { SideNav } from '../components/SideNav';
+import { OfflinePrefetch } from '../components/OfflinePrefetch';
+import { LocaleProvider } from '../lib/locale';
+import { LocationProvider } from '../lib/location';
 import './globals.css';
 
 const geist = Geist({
@@ -41,10 +44,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
       </head>
-      <body>
-        <TopNav />
-        <Shell>{children}</Shell>
-        <BottomNav />
+      <body className="flex h-screen overflow-hidden">
+        <LocaleProvider>
+          <LocationProvider>
+            <OfflinePrefetch />
+            <SideNav />
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <Shell>{children}</Shell>
+              <BottomNav />
+            </div>
+          </LocationProvider>
+        </LocaleProvider>
       </body>
     </html>
   );
