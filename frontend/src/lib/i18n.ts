@@ -3,7 +3,7 @@ export type Locale = 'en' | 'ms';
 export interface T {
   nav: Record<'prayer' | 'qibla' | 'calendar' | 'settings', string>;
   prayer: Record<'imsak' | 'fajr' | 'syuruk' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', string>;
-  labels: Record<'nextPrayer' | 'yesterday' | 'today' | 'tomorrow' | 'dayArc' | 'hijriDate' | 'upcoming' | 'fajrCol' | 'maghribCol' | 'day' | 'loading' | 'selectZone', string>;
+  labels: Record<'nextPrayer' | 'yesterday' | 'today' | 'tomorrow' | 'dayArc' | 'hijriDate' | 'upcoming' | 'fajrCol' | 'maghribCol' | 'day' | 'loading' | 'selectZone' | 'theme' | 'autoLocation', string>;
   events: Record<string, string>;
   daysUntil: (n: number) => string;
   settings: Record<'appearance' | 'light' | 'dark' | 'system' | 'location' | 'language' | 'detectLocation' | 'resetZone' | 'clearCache' | 'cache' | 'english' | 'malay', string>;
@@ -24,6 +24,7 @@ export const translations: Record<Locale, T> = {
       dayArc: 'Day Arc', hijriDate: 'Hijri Date', upcoming: 'Upcoming',
       fajrCol: 'Fajr', maghribCol: 'Maghrib', day: 'Day',
       loading: 'Loading…', selectZone: 'Select Zone',
+      theme: 'Theme', autoLocation: 'Auto Location',
     },
     events: {
       Ramadan: 'Ramadan',
@@ -56,6 +57,7 @@ export const translations: Record<Locale, T> = {
       dayArc: 'Lengkung Hari', hijriDate: 'Tarikh Hijri', upcoming: 'Akan Datang',
       fajrCol: 'Subuh', maghribCol: 'Maghrib', day: 'Hari',
       loading: 'Memuatkan…', selectZone: 'Pilih Zon',
+      theme: 'Tema', autoLocation: 'Lokasi Auto',
     },
     events: {
       Ramadan: 'Ramadan',
