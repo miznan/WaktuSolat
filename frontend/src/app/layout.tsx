@@ -3,6 +3,7 @@ import { Geist } from 'next/font/google';
 import { Shell } from '../components/Shell';
 import { BottomNav } from '../components/BottomNav';
 import { SideNav } from '../components/SideNav';
+import { OfflinePrefetch } from '../components/OfflinePrefetch';
 import { LocaleProvider } from '../lib/locale';
 import { LocationProvider } from '../lib/location';
 import './globals.css';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex h-screen overflow-hidden">
         <LocaleProvider>
           <LocationProvider>
+            <OfflinePrefetch />
             <SideNav />
             <div className="flex flex-1 flex-col overflow-hidden">
               <Shell>{children}</Shell>

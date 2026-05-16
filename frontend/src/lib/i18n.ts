@@ -3,10 +3,10 @@ export type Locale = 'en' | 'ms';
 export interface T {
   nav: Record<'prayer' | 'qibla' | 'calendar' | 'settings', string>;
   prayer: Record<'imsak' | 'fajr' | 'syuruk' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', string>;
-  labels: Record<'nextPrayer' | 'yesterday' | 'today' | 'tomorrow' | 'dayArc' | 'hijriDate' | 'upcoming' | 'fajrCol' | 'maghribCol' | 'day' | 'loading' | 'selectZone' | 'theme' | 'autoLocation', string>;
+  labels: Record<'nextPrayer' | 'yesterday' | 'today' | 'tomorrow' | 'dayArc' | 'hijriDate' | 'upcoming' | 'fajrCol' | 'maghribCol' | 'day' | 'loading' | 'selectZone' | 'theme' | 'autoLocation' | 'cached', string>;
   events: Record<string, string>;
   daysUntil: (n: number) => string;
-  settings: Record<'appearance' | 'light' | 'dark' | 'system' | 'location' | 'language' | 'detectLocation' | 'resetZone' | 'clearCache' | 'cache' | 'english' | 'malay', string>;
+  settings: Record<'appearance' | 'light' | 'dark' | 'system' | 'location' | 'language' | 'detectLocation' | 'resetZone' | 'clearCache' | 'cache' | 'english' | 'malay' | 'cacheOffline' | 'lastSynced' | 'neverSynced', string>;
 }
 
 export const translations: Record<Locale, T> = {
@@ -24,7 +24,7 @@ export const translations: Record<Locale, T> = {
       dayArc: 'Day Arc', hijriDate: 'Hijri Date', upcoming: 'Upcoming',
       fajrCol: 'Fajr', maghribCol: 'Maghrib', day: 'Day',
       loading: 'Loading…', selectZone: 'Select Zone',
-      theme: 'Theme', autoLocation: 'Auto Location',
+      theme: 'Theme', autoLocation: 'Auto Location', cached: 'Cached',
     },
     events: {
       Ramadan: 'Ramadan',
@@ -41,6 +41,7 @@ export const translations: Record<Locale, T> = {
       detectLocation: 'Auto-detect', resetZone: 'Reset to default (WLY01)',
       clearCache: 'Clear Cache', cache: 'Cache',
       english: 'English', malay: 'Bahasa Melayu',
+      cacheOffline: 'Cache for offline', lastSynced: 'Last synced', neverSynced: 'Never synced',
     },
   },
   ms: {
@@ -57,7 +58,7 @@ export const translations: Record<Locale, T> = {
       dayArc: 'Lengkung Hari', hijriDate: 'Tarikh Hijri', upcoming: 'Akan Datang',
       fajrCol: 'Subuh', maghribCol: 'Maghrib', day: 'Hari',
       loading: 'Memuatkan…', selectZone: 'Pilih Zon',
-      theme: 'Tema', autoLocation: 'Lokasi Auto',
+      theme: 'Tema', autoLocation: 'Lokasi Auto', cached: 'Tersimpan',
     },
     events: {
       Ramadan: 'Ramadan',
@@ -74,6 +75,7 @@ export const translations: Record<Locale, T> = {
       detectLocation: 'Kesan Automatik', resetZone: 'Tetapkan semula (WLY01)',
       clearCache: 'Kosongkan Cache', cache: 'Cache',
       english: 'English', malay: 'Bahasa Melayu',
+      cacheOffline: 'Cache untuk offline', lastSynced: 'Disegerak terakhir', neverSynced: 'Belum disegerak',
     },
   },
 };

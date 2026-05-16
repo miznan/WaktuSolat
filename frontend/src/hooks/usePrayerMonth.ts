@@ -10,7 +10,7 @@ export function usePrayerMonth(zone: string | null) {
     if (!zone) return;
     const now = new Date();
     fetchMonthTimes(zone, now.getFullYear(), now.getMonth() + 1)
-      .then(data => setDays(data.days))
+      .then(result => setDays(result.data.days))
       .catch(() => setDays([]));
   }, [zone]);
 

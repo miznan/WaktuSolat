@@ -3,13 +3,16 @@ import { useState, useEffect } from 'react';
 import { ThemeToggle } from './ThemeToggle';
 import { ZonePicker } from './ZonePicker';
 import { useLocation } from '../lib/location';
+import { useT } from '../lib/locale';
 
 interface Props {
   date: Date;
+  isStale?: boolean;
 }
 
-export function LocationHeader({ date }: Props) {
+export function LocationHeader({ date, isStale }: Props) {
   const { zone, autoLocation, detecting, setZone } = useLocation();
+  const { t } = useT();
   const [time, setTime] = useState('--:--');
 
   useEffect(() => {
@@ -34,13 +37,18 @@ export function LocationHeader({ date }: Props) {
           <div className="text-[22px] font-bold leading-tight tracking-[-0.5px] text-text">
             {zone.location}
           </div>
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="mt-1.5 flex items-center gap-2 flex-wrap">
             {autoLocation ? (
               <span className="text-[11px] text-muted">
                 {detecting ? 'Detecting…' : `GPS · ${zone.zone}`}
               </span>
             ) : (
               <ZonePicker zone={zone} onChange={setZone} />
+            )}
+            {isStale && (
+              <span className="rounded-full bg-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted">
+                {t.labels.cached}
+              </span>
             )}
           </div>
         </div>

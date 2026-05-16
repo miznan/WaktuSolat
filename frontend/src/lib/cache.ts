@@ -21,6 +21,19 @@ export function getCached<T>(key: string): T | null {
   }
 }
 
+// Returns cached data regardless of expiry — used as offline fallback.
+export function getStale<T>(key: string): T | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    if (!raw) return null;
+    const { data } = JSON.parse(raw) as CacheEntry<T>;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export function setCached<T>(key: string, data: T, ttlMs: number): void {
   if (typeof window === 'undefined') return;
   const entry: CacheEntry<T> = { data, expiresAt: Date.now() + ttlMs };
@@ -42,3 +55,5 @@ export const TTL = {
   MONTH: 24 * 60 * 60 * 1000,       // 24 hours
   ZONE: 7 * 24 * 60 * 60 * 1000,    // 7 days
 };
+
+export const TTL_PREFETCH = 365 * 24 * 60 * 60 * 1000; // 12 months

@@ -35,7 +35,7 @@ export default function HomePage() {
     <div className="h-full overflow-hidden lg:grid lg:grid-cols-[3fr_2fr]">
       {/* Left column — main content */}
       <div className="h-full overflow-y-auto">
-        <LocationHeader date={now} />
+        <LocationHeader date={now} isStale={pt.isStale} />
         <DayTabs selected={dayOffset} onChange={setDayOffset} />
         <DateStrip date={selectedDate} />
         {pt.times && dayOffset === 0 && <NextPrayerHero times={pt.times} now={now} />}

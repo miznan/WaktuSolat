@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { clearCache } from '../../lib/cache';
+import { prefetchMonths, getLastSync } from '../../lib/prefetch';
 import { useTheme } from '../../lib/theme';
 import { useLocation } from '../../lib/location';
 import { useT } from '../../lib/locale';
@@ -36,6 +37,8 @@ function ToggleSwitch({
 
 export default function SettingsPage() {
   const [cleared, setCleared] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState<string | null>(() => getLastSync());
   const { theme, setTheme } = useTheme();
   const { zone, resetZone, detectLocation, autoLocation, setAutoLocation, detecting } = useLocation();
   const { t, locale, setLocale } = useT();
@@ -45,6 +48,19 @@ export default function SettingsPage() {
     setCleared(true);
     setTimeout(() => setCleared(false), 2000);
   };
+
+  const handlePrefetch = async () => {
+    setSyncing(true);
+    await prefetchMonths(zone.zone);
+    setLastSync(getLastSync());
+    setSyncing(false);
+  };
+
+  const formatLastSync = (iso: string) =>
+    new Date(iso).toLocaleString(locale === 'ms' ? 'ms-MY' : 'en-MY', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
 
   return (
     <div className="h-full overflow-y-auto">
@@ -136,12 +152,26 @@ export default function SettingsPage() {
           {/* Cache */}
           <section className="rounded border border-border bg-bg2 p-4">
             <h2 className="font-medium text-text">{t.settings.cache}</h2>
-            <button
-              onClick={handleClear}
-              className="mt-3 rounded border border-gold-dim px-3 py-2 text-sm font-medium text-gold hover:border-gold transition-colors"
-            >
-              {cleared ? '✓' : t.settings.clearCache}
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                onClick={() => void handlePrefetch()}
+                disabled={syncing}
+                className="rounded border border-gold-dim px-3 py-2 text-sm font-medium text-gold hover:border-gold transition-colors disabled:opacity-50"
+              >
+                {syncing ? '…' : t.settings.cacheOffline}
+              </button>
+              <button
+                onClick={handleClear}
+                className="rounded border border-border px-3 py-2 text-sm font-medium text-muted hover:border-gold hover:text-gold transition-colors"
+              >
+                {cleared ? '✓' : t.settings.clearCache}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {lastSync
+                ? `${t.settings.lastSynced}: ${formatLastSync(lastSync)}`
+                : t.settings.neverSynced}
+            </p>
           </section>
         </div>
       </div>
