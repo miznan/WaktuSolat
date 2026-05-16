@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '../lib/locale';
 
 interface Props {
   selected: number;
@@ -6,20 +7,18 @@ interface Props {
 }
 
 export function DayTabs({ selected, onChange }: Props) {
+  const { t, locale } = useT();
   const now = new Date();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const day2 = new Date(now);
-  day2.setDate(day2.getDate() + 2);
-  const day3 = new Date(now);
-  day3.setDate(day3.getDate() + 3);
+  const day2 = new Date(now); day2.setDate(day2.getDate() + 2);
+  const day3 = new Date(now); day3.setDate(day3.getDate() + 3);
+  const localeStr = locale === 'ms' ? 'ms-MY' : 'en-US';
 
   const tabs = [
-    { offset: -1, label: 'Yesterday' },
-    { offset: 0, label: 'Today' },
-    { offset: 1, label: 'Tomorrow' },
-    { offset: 2, label: `${day2.toLocaleDateString('en-US', { weekday: 'short' })} ${day2.getDate()}` },
-    { offset: 3, label: `${day3.toLocaleDateString('en-US', { weekday: 'short' })} ${day3.getDate()}` },
+    { offset: -1, label: t.labels.yesterday },
+    { offset: 0,  label: t.labels.today },
+    { offset: 1,  label: t.labels.tomorrow },
+    { offset: 2,  label: `${day2.toLocaleDateString(localeStr, { weekday: 'short' })} ${day2.getDate()}` },
+    { offset: 3,  label: `${day3.toLocaleDateString(localeStr, { weekday: 'short' })} ${day3.getDate()}` },
   ];
 
   return (

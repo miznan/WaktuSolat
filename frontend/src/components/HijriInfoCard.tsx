@@ -1,5 +1,6 @@
 'use client';
 import { ISLAMIC_EVENTS, daysUntilEvent, getHijriParts } from '../lib/hijri';
+import { useT } from '../lib/locale';
 
 const HIJRI_MONTH_NAMES = [
   'Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Akhir",
@@ -10,6 +11,7 @@ const HIJRI_MONTH_NAMES = [
 interface Props { date: Date }
 
 export function HijriInfoCard({ date }: Props) {
+  const { t } = useT();
   const { day, month, year } = getHijriParts(date);
   const monthName = HIJRI_MONTH_NAMES[month - 1] ?? '';
 
@@ -20,23 +22,21 @@ export function HijriInfoCard({ date }: Props) {
 
   return (
     <div className="rounded border border-border bg-bg2 p-4">
-      <p className="mb-3 text-[10px] uppercase tracking-widest text-muted">Hijri date</p>
+      <p className="mb-3 text-[10px] uppercase tracking-widest text-muted">{t.labels.hijriDate}</p>
 
-      {/* Date display */}
       <div className="mb-4">
         <p className="text-3xl font-semibold tabular-nums text-gold">{day}</p>
         <p className="text-sm text-muted">{monthName}</p>
         <p className="text-xs text-muted">{year}H</p>
       </div>
 
-      {/* Upcoming events */}
       <div className="space-y-2 border-t border-border pt-3">
-        <p className="text-[9px] uppercase tracking-widest text-muted">Upcoming</p>
+        <p className="text-[9px] uppercase tracking-widest text-muted">{t.labels.upcoming}</p>
         {upcoming.map(ev => (
           <div key={ev.name} className="flex items-baseline justify-between gap-2">
-            <span className="text-[11px] text-text">{ev.name}</span>
+            <span className="text-[11px] text-text">{t.events[ev.name] ?? ev.name}</span>
             <span className="shrink-0 text-[10px] tabular-nums text-muted">
-              {ev.days === 1 ? 'tomorrow' : `in ${ev.days}d`}
+              {t.daysUntil(ev.days)}
             </span>
           </div>
         ))}

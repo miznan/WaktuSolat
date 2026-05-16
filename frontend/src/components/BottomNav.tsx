@@ -1,18 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sun, Compass, Calendar, User } from 'lucide-react';
+import { Sun, Compass, Calendar, Settings } from 'lucide-react';
 import { cn } from '../lib/cn';
-
-const TABS = [
-  { href: '/', label: 'Prayer', Icon: Sun },
-  { href: '/qibla', label: 'Qibla', Icon: Compass },
-  { href: '/calendar', label: 'Calendar', Icon: Calendar },
-  { href: '/settings', label: 'Settings', Icon: User },
-];
+import { useT } from '../lib/locale';
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { t } = useT();
+  const TABS = [
+    { href: '/',         label: t.nav.prayer,   Icon: Sun      },
+    { href: '/qibla',   label: t.nav.qibla,    Icon: Compass  },
+    { href: '/calendar', label: t.nav.calendar, Icon: Calendar },
+    { href: '/settings', label: t.nav.settings, Icon: Settings },
+  ];
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-[1] flex border-t border-border bg-bg/95 backdrop-blur-sm lg:hidden"
