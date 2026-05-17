@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { ThemeToggle } from './ThemeToggle';
 import { ZonePicker } from './ZonePicker';
 import { useLocation } from '../lib/location';
 import { useT } from '../lib/locale';
@@ -53,13 +52,10 @@ export function LocationHeader({ date, isStale }: Props) {
           </div>
         </div>
 
-        {/* Right: clock + date + theme (mobile only) */}
+        {/* Right: clock + date */}
         <div className="flex flex-col items-end">
           <div className="text-[18px] font-medium tracking-[1px] text-text tabular-nums">{time}</div>
           <div className="text-[13px] font-light text-muted">{dateStr}</div>
-          <div className="mt-2 lg:hidden">
-            <ThemeToggle />
-          </div>
         </div>
       </div>
     </header>
