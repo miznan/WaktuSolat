@@ -9,6 +9,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { useLocation } from '../lib/location';
 import { usePrayerTimes } from '../hooks/usePrayerTimes';
 import { usePrayerMonth } from '../hooks/usePrayerMonth';
+import { useAutoPrefetch } from '../hooks/useAutoPrefetch';
 import { useT } from '../lib/locale';
 
 export default function HomePage() {
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [dayOffset, setDayOffset] = useState(0);
   const pt = usePrayerTimes(zone.zone, dayOffset);
   const month = usePrayerMonth(zone.zone);
+  useAutoPrefetch(zone.zone);
 
   const selectedDate = new Date();
   selectedDate.setDate(selectedDate.getDate() + dayOffset);

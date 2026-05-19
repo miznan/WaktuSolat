@@ -9,6 +9,8 @@ export interface PrayerResult<T> {
 
 export async function fetchTodayTimes(zone: string): Promise<PrayerResult<TodayResponse>> {
   const cacheKey = `today_${zone}`;
+  // Read stale first — getCached removes expired entries, making getStale useless after
+  const stale = getStale<TodayResponse>(cacheKey);
   const cached = getCached<TodayResponse>(cacheKey);
   if (cached) return { data: cached, isStale: false };
 
@@ -19,7 +21,6 @@ export async function fetchTodayTimes(zone: string): Promise<PrayerResult<TodayR
     setCached(cacheKey, data, TTL.TODAY);
     return { data, isStale: false };
   } catch {
-    const stale = getStale<TodayResponse>(cacheKey);
     if (stale) return { data: stale, isStale: true };
     throw new Error('No prayer time data available. Check your network connection.');
   }
@@ -32,6 +33,8 @@ export async function fetchMonthTimes(
   ttlMs = TTL.MONTH,
 ): Promise<PrayerResult<MonthResponse>> {
   const cacheKey = `month_${zone}_${year}_${month}`;
+  // Read stale first — getCached removes expired entries, making getStale useless after
+  const stale = getStale<MonthResponse>(cacheKey);
   const cached = getCached<MonthResponse>(cacheKey);
   if (cached) return { data: cached, isStale: false };
 
@@ -42,7 +45,6 @@ export async function fetchMonthTimes(
     setCached(cacheKey, data, ttlMs);
     return { data, isStale: false };
   } catch {
-    const stale = getStale<MonthResponse>(cacheKey);
     if (stale) return { data: stale, isStale: true };
     throw new Error('No prayer time data available. Check your network connection.');
   }

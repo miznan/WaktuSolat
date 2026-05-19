@@ -6,7 +6,7 @@ export interface T {
   labels: Record<'nextPrayer' | 'yesterday' | 'today' | 'tomorrow' | 'dayArc' | 'hijriDate' | 'upcoming' | 'fajrCol' | 'maghribCol' | 'day' | 'loading' | 'selectZone' | 'theme' | 'autoLocation' | 'cached', string>;
   events: Record<string, string>;
   daysUntil: (n: number) => string;
-  settings: Record<'appearance' | 'light' | 'dark' | 'system' | 'location' | 'language' | 'detectLocation' | 'resetZone' | 'clearCache' | 'cache' | 'english' | 'malay' | 'cacheOffline' | 'lastSynced' | 'neverSynced', string>;
+  settings: Record<'appearance' | 'light' | 'dark' | 'system' | 'location' | 'language' | 'detectLocation' | 'resetZone' | 'clearCache' | 'cache' | 'english' | 'malay' | 'cacheAutoNote', string>;
 }
 
 export const translations: Record<Locale, T> = {
@@ -41,7 +41,7 @@ export const translations: Record<Locale, T> = {
       detectLocation: 'Auto-detect', resetZone: 'Reset to default (WLY01)',
       clearCache: 'Clear Cache', cache: 'Cache',
       english: 'English', malay: 'Bahasa Melayu',
-      cacheOffline: 'Cache for offline', lastSynced: 'Last synced', neverSynced: 'Never synced',
+      cacheAutoNote: 'Data is cached automatically (24h) when the app opens and when you change zone.',
     },
   },
   ms: {
@@ -75,7 +75,7 @@ export const translations: Record<Locale, T> = {
       detectLocation: 'Kesan Automatik', resetZone: 'Tetapkan semula (WLY01)',
       clearCache: 'Kosongkan Cache', cache: 'Cache',
       english: 'English', malay: 'Bahasa Melayu',
-      cacheOffline: 'Cache untuk offline', lastSynced: 'Disegerak terakhir', neverSynced: 'Belum disegerak',
+      cacheAutoNote: 'Data dicache secara automatik (24j) apabila apl dibuka dan apabila zon ditukar.',
     },
   },
 };
