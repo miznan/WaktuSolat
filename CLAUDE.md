@@ -48,7 +48,8 @@ docker compose up -d --build
 - `ALERT_WEBHOOK_URL` — optional webhook for cron seed alerts
 
 **Frontend** — `.env.local` (dev) / `.env.production`:
-- `NEXT_PUBLIC_API_URL` — backend URL (`http://localhost:3000` dev, LAN IP for APK build)
+- `NEXT_PUBLIC_API_URL` — backend URL (`http://localhost:3000` dev, Tailscale IP for APK build)
+- See `frontend/.env.production.example` for Tailscale vs LAN options
 
 ## Architecture
 
@@ -61,7 +62,7 @@ Zone code is the sole cache key — never lat/lng.
 ### Request Flow
 ```
 Frontend (Next.js / Capacitor)
-  → localStorage cache (TTL: today 6h, month 24h, zone 7d)
+  → localStorage cache (TTL: today 24h, month 24h, zone 7d)
   → GET /api/prayer-times/today?zone=SGR01          (dayOffset=0)
   → GET /api/prayer-times?zone=SGR01&year=&month=   (dayOffset≠0, month cached)
       → SQLite cache (prayer_calendar)
@@ -173,20 +174,34 @@ Never push directly to `main`. Always go through a PR.
 
 **Environment:**
 - NAS LAN IP: `192.168.0.16`
+- NAS Tailscale IP: `100.120.27.14` ← use this for APK so it works outside home too
 - Backend port: `3000`, Frontend (web) port: `8080`
 - JDK 17 ✅ installed on local machine
 - Android SDK ✅ installed on local machine (`ANDROID_HOME` must be exported)
 
 **env files:**
-- `frontend/.env.production` → `NEXT_PUBLIC_API_URL=http://192.168.0.16:3000`
-- `backend/.env` (production) → `ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost`
-- Docker `.env` at repo root → `NEXT_PUBLIC_API_URL`, `ALLOWED_ORIGINS`, `DB_VOLUME_PATH`
+- `frontend/.env.production` (gitignored — create locally from `.env.production.example`):
+  ```
+  NEXT_PUBLIC_API_URL=http://100.120.27.14:3000
+  ```
+- Docker `.env` at repo root (gitignored — create on TrueNAS from `.env.docker.example`):
+  ```
+  NEXT_PUBLIC_API_URL=http://100.120.27.14:3000
+  ALLOWED_ORIGINS=http://192.168.0.16:8080,http://100.120.27.14:8080,capacitor://localhost
+  DB_VOLUME_PATH=/mnt/tank/configs/waktusolat/data
+  ```
+
+**Tailscale requirement:**
+- Tailscale must be running on TrueNAS (already set up)
+- Tailscale must be installed and active on the phone when outside home network
+- On home network, Tailscale routes traffic locally — no internet hairpin
 
 **Steps (run on local machine with Android SDK):**
 ```bash
 cd frontend
-npx cap add android                         # one-time: generates android/
-npm run build:android                       # next build && cap sync android
+cp .env.production.example .env.production   # already has Tailscale IP
+npx cap add android                          # one-time: generates android/
+npm run build:android                        # next build && cap sync android
 # network_security_config.xml already created at:
 #   frontend/android/app/src/main/res/xml/network_security_config.xml
 # add frontend/assets/icon.png (1024×1024) then:
@@ -197,12 +212,8 @@ cd android && ./gradlew assembleDebug
 Debug-signed APK is sufficient for personal sideloading (enable "Install unknown apps" once).
 
 **Web deployment (TrueNAS Docker):**
-nginx does NOT proxy `/api` — browser calls backend directly. Must set:
-```
-NEXT_PUBLIC_API_URL=http://192.168.0.16:3000
-ALLOWED_ORIGINS=http://192.168.0.16:8080,capacitor://localhost
-```
-in the `.env` file on TrueNAS before `docker compose up`.
+nginx does NOT proxy `/api` — browser calls backend directly. Must set `.env` at repo root
+(copy from `.env.docker.example`) before `docker compose up`.
 
 ## Known Incomplete Areas
 - APK not yet compiled — `frontend/android/` is committed; run `./gradlew assembleDebug` locally with Android SDK
