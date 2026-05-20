@@ -10,7 +10,7 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - DB_PATH=/app/data/waktusolat.db
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost,capacitor://localhost}
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
     volumes:
       - waktusolat-db:/app/data
