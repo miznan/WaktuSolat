@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Allow cleartext HTTP to home NAS backend on LAN -->
+    <!-- Allow cleartext HTTP to home NAS backend on LAN + Tailscale -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">192.168.0.16</domain>
+        <domain includeSubdomains="false">100.120.27.14</domain>
     </domain-config>
 </network-security-config>
