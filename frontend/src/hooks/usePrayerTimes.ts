@@ -24,9 +24,20 @@ export function usePrayerTimes(zone: string | null, dayOffset: number = 0): Stat
         let times: DayPrayerTimes | null;
         let isStale = false;
         if (dayOffset === 0) {
-          const result = await fetchTodayTimes(zone);
-          times = result.data;
-          isStale = result.isStale;
+          const today = new Date();
+          const year = today.getFullYear();
+          const month = today.getMonth() + 1;
+          const todayStr = today.toISOString().split('T')[0];
+          try {
+            const result = await fetchTodayTimes(zone);
+            times = result.data;
+            isStale = result.isStale;
+          } catch {
+            // today endpoint failed — fall back to month cache (auto-prefetched)
+            const result = await fetchMonthTimes(zone, year, month);
+            times = result.data.days.find(d => d.date === todayStr) ?? null;
+            isStale = result.isStale;
+          }
         } else {
           const target = new Date();
           target.setDate(target.getDate() + dayOffset);
