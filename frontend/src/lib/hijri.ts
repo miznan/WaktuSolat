@@ -1,14 +1,13 @@
+const HIJRI_MONTHS = [
+  'Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani",
+  'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', "Sha'ban",
+  'Ramadan', 'Shawwal', "Dhul Qa'dah", 'Dhul Hijjah',
+];
+
 export function formatHijri(date: Date): string {
-  const fmt = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  const parts = fmt.formatToParts(date);
-  const day = parts.find(p => p.type === 'day')?.value ?? '';
-  const month = parts.find(p => p.type === 'month')?.value ?? '';
-  const year = parts.find(p => p.type === 'year')?.value ?? '';
-  return `${day} ${month} ${year}H`;
+  const { day, month, year } = getHijriParts(date);
+  const monthName = HIJRI_MONTHS[month - 1] ?? '';
+  return `${day} ${monthName} ${year}H`;
 }
 
 export function formatGregorian(date: Date): string {
