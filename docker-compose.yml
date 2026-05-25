@@ -55,6 +55,24 @@ services:
     networks:
       - waktusolat-net
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: waktusolat-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - waktusolat-net
+
   portainer:
     image: portainer/portainer-ce:lts
     container_name: portainer
