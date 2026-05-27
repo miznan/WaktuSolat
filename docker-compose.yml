@@ -5,11 +5,15 @@ services:
     container_name: waktusolat-backend
     restart: unless-stopped
     ports:
+      # Port is kept for LAN access. Remove this mapping if using cloudflared
+      # exclusively and you don't need direct HTTP access from the local network.
       - "3000:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
       - DB_PATH=/app/data/waktusolat.db
+      # REQUIRED: set ALLOWED_ORIGINS in your .env file — do not rely on this
+      # fallback when using a Vercel frontend. The fallback only covers APK/LAN.
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost,capacitor://localhost}
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
     volumes:
@@ -52,6 +56,37 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    networks:
+      - waktusolat-net
+
+  cloudflared:
+    # Only started when you explicitly pass --profile tunnel, e.g.:
+    #   docker compose --profile tunnel up -d
+    # This prevents a crash-restart loop when CLOUDFLARE_TUNNEL_TOKEN is empty.
+    # To pin to a specific version instead of latest, replace the tag, e.g.:
+    #   image: cloudflare/cloudflared:2025.4.1
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    container_name: waktusolat-cloudflared
+    restart: unless-stopped
+    # --metrics exposes a health endpoint used by the healthcheck below
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:44192 run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:44192/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
     networks:
       - waktusolat-net
 
