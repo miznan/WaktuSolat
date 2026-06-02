@@ -1,5 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { getTodayData, fetchAndCacheToday, getMonthData, seedZone } from '../services/calendarService.js';
+import { ALL_ZONES } from '../services/calendarService.js';
+
+const isValidZone = (zone: string): boolean => ALL_ZONES.includes(zone);
 
 const router = Router();
 
@@ -11,6 +14,10 @@ router.get('/today', async (req: Request, res: Response): Promise<void> => {
     const zone = req.query.zone as string;
     if (!zone) {
       res.status(400).json({ error: 'Zone parameter required' });
+      return;
+    }
+    if (!isValidZone(zone)) {
+      res.status(400).json({ error: `Invalid zone code: ${zone}. See /api/health for valid zones.` });
       return;
     }
 
@@ -47,6 +54,10 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ error: 'Zone parameter required' });
       return;
     }
+    if (!isValidZone(zone)) {
+      res.status(400).json({ error: `Invalid zone code: ${zone}. See /api/health for valid zones.` });
+      return;
+    }
 
     let data = getMonthData(zone, year, month);
 
@@ -77,6 +88,10 @@ router.post('/refresh', async (req: Request, res: Response): Promise<void> => {
     const { zone, year, month } = req.body;
     if (!zone) {
       res.status(400).json({ error: 'Zone required' });
+      return;
+    }
+    if (!isValidZone(zone)) {
+      res.status(400).json({ error: `Invalid zone code: ${zone}. See /api/health for valid zones.` });
       return;
     }
     const y = year || new Date().getFullYear();
